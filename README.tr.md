@@ -155,6 +155,12 @@ Sonuç yeni bir sekmeye eklenir ve taban sınıflar üstte olacak şekilde otoma
 
 **Dışa Aktar** menüsünde şunlar var:
 
+- **Sunum ve PDF** için `Ctrl+P` tuşlarına basın. Sınıf değişkenleri ve metotlar başlangıçta gizlenir. Bunları ayrı ayrı gösterebilir, notları gizleyebilir ve boşlukları azaltabilirsiniz. Bu tercihler belgeyi değiştirmez.
+  - **Dikey** veya **Yatay** seçince kartlar sayfa yönüne göre yeniden dizilir ve bağlantılar yeniden çizilir. Elle belirlediğiniz yerleşimi korumak için **Yerleşimi sayfaya uyarla** seçeneğini kapatın. **Otomatik** mod mevcut yerleşime göre kâğıt yönünü seçer.
+  - **Tam ekranda sun** ile sunumu açın. Tekerlek veya `+` / `-` ile yakınlaştırın, sürükleyerek kaydırın, `0` ile sığdırın ve `Esc` ile çıkın.
+  - **PDF indir** ile yazdırma penceresi açılmadan tek sayfalık bir vektörel PDF kaydedilir. Metinler seçilebilir. **SVG indir** aynı sayfayı düzenlenebilir vektör olarak, **PNG indir** ise 300 ppi için hesaplanan piksel boyutunda kaydeder. A4 dikey PNG 2480 × 3508 pikseldir.
+  - **Saydam arka plan** üç indirmede de sayfa zeminini kaldırır. Dama deseni yalnızca önizlemede görünür. Bazı PDF okuyucuları saydam alanları beyaz gösterir.
+  - **Yazdır / PDF** ile tarayıcıda **PDF olarak kaydet** hedefini seçin. Etkin sekme otomatik yönde tek sayfaya sığar. Büyük diyagramlarda A3 deneyin veya sunumu açmadan önce kartları seçip **Kapsam → Seçim** seçeneğini kullanın.
 - **PNG:** canlı önizleme, koyu veya açık tema, şeffaf arka plan, 1–4× ölçek ve panoya kopyalama.
 - **SVG:** vektör görsel.
 - **Mermaid** (GitHub, GitLab, Notion, Obsidian için) ve **PlantUML** (yalnızca sınıf diyagramları).
@@ -213,6 +219,7 @@ Tüm şekilleri, Unity şablonlarını ve komutları aramak için `Ctrl+K` (ya d
 | Kısayol | Ne yapar |
 |---|---|
 | `Ctrl+S` / `Ctrl+Shift+S` | Kaydet (belge Drive'a bağlıysa Drive'a) / Dosyaya farklı kaydet |
+| `Ctrl+P` | Sunum ve PDF |
 | `Ctrl+O` | Dosya aç |
 | `Ctrl+K`, `/` | Komut paleti / hızlı ekleme |
 | `Ctrl+Z`, `Ctrl+Y` | Geri al / yinele |
@@ -411,6 +418,7 @@ js/i18n.js              Türkçe/İngilizce çeviriler ve dil algılama
 js/util.js, theme.js    Yardımcılar, diyagram renk temaları
 js/uml.js, model.js     UML meta verisi, üye ayrıştırıcı, belge modeli, geri al/yinele
 js/geometry.js          Şekil boyutları, bağlantı noktaları, çizgi rotaları
+js/presentation.js      Geçici sunum görünümü ve tek sayfa baskı
 js/render.js            SVG çizimi (PNG/SVG dışa aktarmada da kullanılır)
 js/layout.js            Otomatik katmanlı yerleşim
 js/templates.js         Palet öğeleri: şekiller, Unity sınıfları, desenler, akışlar, diyalog şablonları
@@ -431,7 +439,7 @@ tests/                  Mantık modülleri ve çeviri kapsamı testleri
 docs/images/            README ekran görüntüleri (tr/ klasörü Türkçe arayüz)
 ```
 
-Bağımlılık ve derleme adımı yoktur: `<script>` etiketleriyle yüklenen düz JavaScript.
+Kurulum veya derleme gerekmez. Doğrudan PDF indirmede kullanılan kütüphaneler ve yazı tipleri [vendor/pdf](vendor/pdf/README.md) içinde yerel olarak paketlenir.
 
 ---
 

@@ -105,19 +105,32 @@
       const img = new Image();
       const url = URL.createObjectURL(new Blob([r.svg], { type: 'image/svg+xml;charset=utf-8' }));
       img.onload = () => {
-        const max = 16000;
-        const s = Math.min(scale, max / r.w, max / r.h);
-        const c = document.createElement('canvas');
-        c.width = Math.round(r.w * s); c.height = Math.round(r.h * s);
-        const ctx = c.getContext('2d');
-        ctx.scale(s, s);
-        ctx.drawImage(img, 0, 0, r.w, r.h);
         URL.revokeObjectURL(url);
-        resolve(c);
+        try {
+          const max = 16000;
+          const s = Math.min(scale, max / r.w, max / r.h);
+          const c = document.createElement('canvas');
+          c.width = Math.round(r.w * s); c.height = Math.round(r.h * s);
+          const ctx = c.getContext('2d');
+          ctx.scale(s, s);
+          ctx.drawImage(img, 0, 0, r.w, r.h);
+          resolve(c);
+        } catch (e) { reject(e); }
       };
       img.onerror = (e) => { URL.revokeObjectURL(url); reject(e); };
       img.src = url;
     });
+  }
+
+  async function pngBlob(r, scale) {
+    const canvas = await svgToCanvas(r, scale);
+    try {
+      const blob = await new Promise((res) => canvas.toBlob(res, 'image/png'));
+      if (!blob) throw new Error('PNG');
+      return blob;
+    } finally {
+      canvas.width = canvas.height = 0;
+    }
   }
 
   async function exportPNG(opts) {
@@ -125,8 +138,7 @@
     const r = buildSVG(opts);
     if (!r) return App.UI.toast($t('Dışa aktarılacak bir şey yok'), 'warn');
     try {
-      const canvas = await svgToCanvas(r, opts.scale || 2);
-      const blob = await new Promise((res) => canvas.toBlob(res, 'image/png'));
+      const blob = await pngBlob(r, opts.scale || 2);
       if (opts.clipboard && navigator.clipboard && window.ClipboardItem) {
         await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]);
         App.UI.toast($t('PNG panoya kopyalandı'), 'ok');
@@ -148,5 +160,5 @@
     App.UI.toast($t('{n} C# dosyası dışa aktarıldı', { n: files.length }), 'ok');
   }
 
-  App.IO = { save, open, openFile, resetHandle, buildSVG, exportSVG, exportPNG, exportCSharpZip, docJSON, FILE_EXT, get hasHandle() { return !!fileHandle; } };
+  App.IO = { save, open, openFile, resetHandle, buildSVG, exportSVG, exportPNG, pngBlob, exportCSharpZip, docJSON, FILE_EXT, get hasHandle() { return !!fileHandle; } };
 })(typeof window !== 'undefined' ? window : globalThis);

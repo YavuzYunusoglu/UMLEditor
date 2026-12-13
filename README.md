@@ -155,6 +155,12 @@ The result is placed in a new tab and laid out automatically, with base classes 
 
 **Export** offers:
 
+- **Presentation & PDF** opens with `Ctrl+P`. Class fields and methods are hidden by default. Show them independently, hide notes or reduce spacing without editing the document.
+  - **Portrait** and **Landscape** rearrange cards and reroute connectors for the chosen page. Turn off **Fit layout to page** to retain manual placement. **Automatic** picks the paper orientation based on the existing layout.
+  - Choose **Present full screen**. Zoom with the wheel or `+` / `-`, drag to pan, press `0` to fit and `Esc` to exit.
+  - **Download PDF** saves a single-page vector PDF with selectable text directly. **Download SVG** saves the same page as an editable vector graphic. **Download PNG** uses pixel dimensions calculated at 300 ppi (2480 × 3508 pixels for portrait A4).
+  - **Transparent background** removes the page fill from all three downloads. The checkerboard appears only in the preview. Some PDF readers display transparent areas as white.
+  - Choose **Print / PDF**, then **Save as PDF** in the browser. The active tab fits on one page with automatic orientation. For large diagrams, try A3 or select cards before opening the preview and choose **Scope → Selection**.
 - **PNG** with a live preview, dark or light theme, transparent background, 1–4× scale, and copy-to-clipboard.
 - **SVG** vector image.
 - **Mermaid** text for GitHub, GitLab, Notion or Obsidian, and **PlantUML** (class diagrams only).
@@ -213,6 +219,7 @@ Press `Ctrl+K` (or `/`) to search every shape, Unity template and command.
 | Shortcut | Action |
 |---|---|
 | `Ctrl+S` / `Ctrl+Shift+S` | Save (to Drive if the document is linked) / Save as file |
+| `Ctrl+P` | Presentation & PDF |
 | `Ctrl+O` | Open file |
 | `Ctrl+K`, `/` | Command palette / quick add |
 | `Ctrl+Z`, `Ctrl+Y` | Undo / redo |
@@ -411,6 +418,7 @@ js/i18n.js              English/Turkish translations and language detection
 js/util.js, theme.js    Helpers, diagram colour themes
 js/uml.js, model.js     UML metadata, member parser, document model, undo/redo store
 js/geometry.js          Shape sizes, connection points, line routing
+js/presentation.js      Temporary presentation view and single-page printing
 js/render.js            SVG rendering (also used for PNG/SVG export)
 js/layout.js            Automatic layered layout
 js/templates.js         Palette items: shapes, Unity classes, patterns, flows, dialogue templates
@@ -431,7 +439,7 @@ tests/                  Unit tests for the logic modules and translation coverag
 docs/images/            README screenshots (tr/ holds the Turkish UI versions)
 ```
 
-There are no dependencies and no build step: plain JavaScript loaded with `<script>` tags.
+No installation or build step is required. Libraries and fonts for direct PDF export are bundled locally under [vendor/pdf](vendor/pdf/README.md).
 
 ---
 

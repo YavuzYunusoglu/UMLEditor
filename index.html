@@ -4,17 +4,23 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
   <title>UML Studio</title>
-  <meta name="theme-color" content="#181b21">
+  <meta name="theme-color" content="#1b1b25">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="UML Studio">
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
   <meta name="description" content="Free, offline UML class diagram, flowchart and game dialogue editor with Unity shortcuts, C# import/export and dialogue JSON export.">
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='3' y='3' width='26' height='26' rx='6' fill='%235b8cff'/%3E%3Cpath d='M9 11h14M9 16h10M9 21h12' stroke='white' stroke-width='2.4' stroke-linecap='round'/%3E%3C/svg%3E">
+  <link rel="icon" href="icons/logo.svg" type="image/svg+xml">
   <script>
     // tema yanıp sönmesini önle
-    try { var t = localStorage.getItem('umlstudio.theme'); if (t) document.documentElement.dataset.theme = t; } catch (e) {}
+    const root = document.documentElement;
+    root.dataset.theme = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+    try {
+      const theme = localStorage.getItem('umlstudio.theme');
+      if (theme === 'light' || theme === 'dark') root.dataset.theme = theme;
+      if (localStorage.getItem('umlstudio.reduceMotion') === 'true') root.dataset.motion = 'reduce';
+    } catch (e) {}
     // PWA manifest yalnızca http(s) üzerinde (file:// altında tarayıcı CORS hatası verir)
     if (/^https?:$/.test(location.protocol)) { var m = document.createElement('link'); m.rel = 'manifest'; m.href = 'manifest.webmanifest'; document.head.appendChild(m); }
   </script>
@@ -24,59 +30,59 @@
   <!-- Metinler Türkçe anahtarlardır; js/i18n.js seçilen dile çevirir (data-i18n*). -->
   <header class="topbar">
     <div class="brand" title="UML Studio">
-      <svg width="22" height="22" viewBox="0 0 32 32"><rect x="3" y="3" width="26" height="26" rx="7" fill="var(--accent)"/><path d="M9 11h14M9 16h10M9 21h12" stroke="#fff" stroke-width="2.6" stroke-linecap="round"/></svg>
+      <img width="32" height="32" src="icons/logo.svg" alt="">
       <span>UML Studio</span>
     </div>
-    <input id="docName" class="doc-name" type="text" spellcheck="false" data-i18n-title="Belge adı" title="Belge adı">
-    <div class="tb-group">
-      <button class="tb-btn" id="btnFile"><span data-i18n>Dosya</span></button>
-      <button class="tb-btn accent" id="btnImport"><span class="ico-wrap"><svg class="ico" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg></span><span data-i18n>İçe Aktar</span></button>
-      <button class="tb-btn accent" id="btnExport"><span class="ico-wrap"><svg class="ico" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3"/><path d="m7 8 5-5 5 5"/><path d="M5 21h14"/></svg></span><span data-i18n>Dışa Aktar</span></button>
-    </div>
     <div class="tb-sep"></div>
-    <div class="tb-group">
-      <button class="icon-btn" id="btnUndo" data-i18n-title="Geri al (Ctrl+Z)"><svg class="ico" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14 4 9l5-5"/><path d="M4 9h11a5 5 0 0 1 0 10h-3"/></svg></button>
-      <button class="icon-btn" id="btnRedo" data-i18n-title="Yinele (Ctrl+Y)"><svg class="ico" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m15 14 5-5-5-5"/><path d="M20 9H9a5 5 0 0 0 0 10h3"/></svg></button>
-    </div>
-    <div class="tb-sep"></div>
-    <div class="tb-group">
-      <button class="tb-btn" id="btnLayout" data-i18n-title="Otomatik yerleşim"><span class="ico-wrap"><svg class="ico" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="5" rx="1"/><rect x="3" y="16" width="6" height="5" rx="1"/><rect x="15" y="16" width="6" height="5" rx="1"/><path d="M12 8v4M6 16v-2h12v2"/></svg></span><span data-i18n>Yerleşim</span></button>
-      <button class="icon-btn" id="btnFit" data-i18n-title="Ekrana sığdır (Shift+1)"><svg class="ico" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V5a1 1 0 0 1 1-1h4M15 4h4a1 1 0 0 1 1 1v4M20 15v4a1 1 0 0 1-1 1h-4M9 20H5a1 1 0 0 1-1-1v-4"/></svg></button>
-    </div>
+    <label class="project">
+      <svg aria-hidden="true" class="ico" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M13 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V10zM13 3v7h7M8 14h8M8 17h5"/></svg>
+      <input id="docName" class="doc-name" type="text" spellcheck="false" data-i18n-title="Belge adı" title="Belge adı">
+    </label>
+    <button class="tb-btn" id="btnFile"><span data-i18n>Dosya</span><svg aria-hidden="true" class="ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></button>
     <div class="spacer"></div>
-    <button class="tb-btn drive-btn off" id="btnDrive" title="Google Drive">
-      <svg class="ico" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 18a4.5 4.5 0 0 1-.5-9A6 6 0 0 1 18 8.5a4.5 4.5 0 0 1-.5 9.5z"/></svg>
-      <span class="drive-dot"></span><span class="drive-text">Drive</span>
-    </button>
     <button class="cmd-trigger" id="btnCmd" data-i18n-title="Komut paleti (Ctrl+K)">
-      <svg class="ico" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="11" cy="11" r="6"/><path d="m20 20-4.5-4.5"/></svg>
+      <svg aria-hidden="true" class="ico" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="11" cy="11" r="6"/><path d="m20 20-4.5-4.5"/></svg>
       <span data-i18n>Ara / ekle…</span><kbd>Ctrl K</kbd>
     </button>
+    <div class="spacer"></div>
+    <button class="tb-btn drive-btn off" id="btnDrive" title="Google Drive">
+      <svg aria-hidden="true" class="ico" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 18a4.5 4.5 0 0 1-.5-9A6 6 0 0 1 18 8.5a4.5 4.5 0 0 1-.5 9.5z"/></svg>
+      <span class="drive-dot"></span><span class="drive-text">Drive</span>
+    </button>
     <button class="tb-btn lang-btn" id="btnLang" data-i18n-title="Dil / Language">
-      <svg class="ico" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg>
+      <svg aria-hidden="true" class="ico" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg>
       <span class="lang-code">EN</span>
     </button>
-    <button class="icon-btn" id="btnTheme"></button>
-    <button class="icon-btn" id="btnHelp" data-i18n-title="Klavye kısayolları (?)"><svg class="ico" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 0 1 4.9.7c0 1.7-2.4 2.2-2.4 3.8"/><path d="M12 17h.01"/></svg></button>
+    <button class="tb-btn icon-btn" id="btnTheme"></button>
+    <button class="icon-btn" id="btnHelp" data-i18n-title="Klavye kısayolları (?)"><svg aria-hidden="true" class="ico" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 0 1 4.9.7c0 1.7-2.4 2.2-2.4 3.8"/><path d="M12 17h.01"/></svg></button>
+    <div class="tb-sep"></div>
+    <button class="tb-btn" id="btnPresent" data-i18n-title="Sunum ve PDF (Ctrl+P)"><span data-i18n>Sunum</span></button>
+    <button class="tb-btn accent" data-i18n-title="İçe Aktar" id="btnImport"><span class="ico-wrap"><svg aria-hidden="true" class="ico" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg></span><span data-i18n>İçe Aktar</span></button>
+    <button class="tb-btn accent" data-i18n-title="Dışa Aktar" id="btnExport"><span class="ico-wrap"><svg aria-hidden="true" class="ico" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3"/><path d="m7 8 5-5 5 5"/><path d="M5 21h14"/></svg></span><span data-i18n>Dışa Aktar</span></button>
   </header>
 
   <main class="main">
     <aside class="palette" id="palette">
+      <h2 class="pane-title"><svg aria-hidden="true" class="ico" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3 10 5-10 5L2 8zM2 12l10 5 10-5M2 16l10 5 10-5"/></svg><span data-i18n>Kütüphane</span></h2>
       <div class="palette-search">
-        <svg class="ico" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="11" cy="11" r="6"/><path d="m20 20-4.5-4.5"/></svg>
+        <svg aria-hidden="true" class="ico" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="11" cy="11" r="6"/><path d="m20 20-4.5-4.5"/></svg>
         <input id="paletteSearch" type="search" data-i18n-placeholder="Şekil / şablon ara…" spellcheck="false">
       </div>
       <div class="palette-body" id="paletteBody"></div>
+      <nav class="legal">
+        <a class="sb-btn sb-link" href="privacy.html" target="_blank" rel="noopener" data-i18n>Gizlilik</a>
+        <a class="sb-btn sb-link" href="terms.html" target="_blank" rel="noopener" data-i18n>Koşullar</a>
+      </nav>
     </aside>
 
     <section class="center">
       <div class="tabbar">
-        <button class="icon-btn small" id="togglePalette" data-i18n-title="Paleti gizle/göster"><svg class="ico" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16"/></svg></button>
+        <button class="icon-btn small" id="togglePalette" data-i18n-title="Paleti gizle/göster"><svg aria-hidden="true" class="ico" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16"/></svg></button>
         <div class="tab-list" id="tabList"></div>
-        <button class="icon-btn small" id="tabAdd" data-i18n-title="Yeni sekme"><svg class="ico" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button>
+        <button class="icon-btn small" id="tabAdd" data-i18n-title="Yeni sekme"><svg aria-hidden="true" class="ico" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button>
         <div class="spacer"></div>
-        <button class="tb-btn chars-btn" id="btnChars" hidden data-i18n-title="Karakter sayfası"><svg class="ico" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M18 14a6 6 0 0 1 3.5 6"/></svg><span data-i18n>Karakterler</span></button>
-        <button class="icon-btn small" id="togglePanel" data-i18n-title="Paneli gizle/göster"><svg class="ico" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M15 4v16"/></svg></button>
+        <button class="tb-btn chars-btn" id="btnChars" hidden data-i18n-title="Karakter sayfası"><svg aria-hidden="true" class="ico" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M18 14a6 6 0 0 1 3.5 6"/></svg><span data-i18n>Karakterler</span></button>
+        <button class="icon-btn small" id="togglePanel" data-i18n-title="Paneli gizle/göster"><svg aria-hidden="true" class="ico" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M15 4v16"/></svg></button>
       </div>
       <div class="canvas-wrap" id="canvasWrap" tabindex="-1">
         <svg id="canvas" xmlns="http://www.w3.org/2000/svg">
@@ -90,40 +96,47 @@
         </svg>
         <textarea id="inlineEditor" class="inline-editor" spellcheck="false"></textarea>
         <div class="empty-hint">
+          <img src="icons/logo.svg" alt="" width="48" height="48">
           <div class="empty-title" data-i18n>Boş tuval</div>
           <div data-i18n-html="Soldaki paletten bir şekil sürükleyin, boş alana **çift tıklayın** ya da Unity script'lerinizi buraya **sürükleyip bırakın**."></div>
         </div>
         <!-- dokunmatik: çoklu seçim çubuğu (seçim modu, tümünü seç, çoğalt, sil) -->
         <div class="sel-bar touch-only" id="selBar">
           <button class="sel-btn sel-toggle" id="toggleSelect" data-i18n-title="Çoklu seçim modu: dokunarak birden fazla şekil seçin, boş alanda sürükleyerek çerçeveyle seçin">
-            <svg class="ico" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 4h3M10 4h4M17 4h3v3M20 10v4M20 17v3h-3M14 20h-4M7 20H4v-3M4 14v-4M4 7V4"/></svg><span data-i18n>Seç</span></button>
+            <svg aria-hidden="true" class="ico" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 4h3M10 4h4M17 4h3v3M20 10v4M20 17v3h-3M14 20h-4M7 20H4v-3M4 14v-4M4 7V4"/></svg><span data-i18n>Seç</span></button>
           <span class="sel-count" id="selCount"></span>
-          <button class="sel-btn sel-mode-only" id="selAll" data-i18n-title="Tümünü seç"><svg class="ico" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="m8 12 3 3 5-6"/></svg></button>
-          <button class="sel-btn sel-has-only" id="selDup" data-i18n-title="Çoğalt"><svg class="ico" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h8"/></svg></button>
-          <button class="sel-btn danger sel-has-only" id="selDelete" data-i18n-title="Sil"><svg class="ico" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg></button>
-          <button class="sel-btn sel-has-only" id="selClear" data-i18n-title="Seçimi kaldır"><svg class="ico" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+          <button class="sel-btn sel-mode-only" id="selAll" data-i18n-title="Tümünü seç"><svg aria-hidden="true" class="ico" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="m8 12 3 3 5-6"/></svg></button>
+          <button class="sel-btn sel-has-only" id="selDup" data-i18n-title="Çoğalt"><svg aria-hidden="true" class="ico" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h8"/></svg></button>
+          <button class="sel-btn danger sel-has-only" id="selDelete" data-i18n-title="Sil"><svg aria-hidden="true" class="ico" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg></button>
+          <button class="sel-btn sel-has-only" id="selClear" data-i18n-title="Seçimi kaldır"><svg aria-hidden="true" class="ico" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
         </div>
         <div class="drop-hint" data-i18n>Bırakın: .cs → sınıf diyagramı · .json → belge · .mmd → Mermaid</div>
       </div>
-      <footer class="statusbar">
-        <span id="countLabel"></span>
+      <div class="canvas-tools">
+        <button class="icon-btn" id="btnUndo" data-i18n-title="Geri al (Ctrl+Z)"><svg aria-hidden="true" class="ico" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14 4 9l5-5"/><path d="M4 9h11a5 5 0 0 1 0 10h-3"/></svg></button>
+        <button class="icon-btn" id="btnRedo" data-i18n-title="Yinele (Ctrl+Y)"><svg aria-hidden="true" class="ico" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m15 14 5-5-5-5"/><path d="M20 9H9a5 5 0 0 0 0 10h3"/></svg></button>
         <span class="sb-sep"></span>
-        <span id="saveState" class="save-state"></span>
-        <div class="spacer"></div>
-        <a class="sb-btn sb-link" href="privacy.html" target="_blank" rel="noopener" data-i18n>Gizlilik</a>
-        <a class="sb-btn sb-link" href="terms.html" target="_blank" rel="noopener" data-i18n>Koşullar</a>
-        <button class="sb-btn" id="toggleSnap" data-i18n-title="Izgaraya ve hizalara yapış (Alt ile geçici kapat)">
-          <svg class="ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M6 3v8a6 6 0 0 0 12 0V3"/><path d="M6 7h4M14 7h4"/></svg><span data-i18n>Yapış</span></button>
-        <button class="sb-btn" id="toggleGrid" data-i18n-title="Izgarayı göster">
-          <svg class="ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M3 9h18M3 15h18M9 3v18M15 3v18"/></svg><span data-i18n>Izgara</span></button>
+        <button class="tb-btn" id="btnLayout" data-i18n-title="Otomatik yerleşim"><span class="ico-wrap"><svg aria-hidden="true" class="ico" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="5" rx="1"/><rect x="3" y="16" width="6" height="5" rx="1"/><rect x="15" y="16" width="6" height="5" rx="1"/><path d="M12 8v4M6 16v-2h12v2"/></svg></span><span data-i18n>Yerleşim</span><svg aria-hidden="true" class="ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></button>
         <span class="sb-sep"></span>
         <button class="sb-btn icon" id="zoomOut" data-i18n-title="Uzaklaştır">−</button>
         <button class="sb-btn zoom" id="zoomLabel" data-i18n-title="%100'e dön">100%</button>
         <button class="sb-btn icon" id="zoomIn" data-i18n-title="Yakınlaştır">+</button>
+        <button class="icon-btn" id="btnFit" data-i18n-title="Ekrana sığdır (Shift+1)"><svg aria-hidden="true" class="ico" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V5a1 1 0 0 1 1-1h4M15 4h4a1 1 0 0 1 1 1v4M20 15v4a1 1 0 0 1-1 1h-4M9 20H5a1 1 0 0 1-1-1v-4"/></svg></button>
+      </div>
+      <footer class="statusbar">
+        <span id="countLabel"></span>
+        <span class="sb-sep"></span>
+        <span id="saveState" class="save-state" role="status"></span>
+        <div class="spacer"></div>
+        <button class="sb-btn" id="toggleSnap" data-i18n-title="Izgaraya ve hizalara yapış (Alt ile geçici kapat)">
+          <svg aria-hidden="true" class="ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M6 3v8a6 6 0 0 0 12 0V3"/><path d="M6 7h4M14 7h4"/></svg><span data-i18n>Yapış</span></button>
+        <button class="sb-btn" id="toggleGrid" data-i18n-title="Izgarayı göster">
+          <svg aria-hidden="true" class="ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M3 9h18M3 15h18M9 3v18M15 3v18"/></svg><span data-i18n>Izgara</span></button>
       </footer>
     </section>
 
     <aside class="panel" id="panel">
+      <h2 class="pane-title"><svg aria-hidden="true" class="ico" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h7m5 0h4M4 17h4m5 0h7"/><circle cx="13.5" cy="7" r="2.5"/><circle cx="10.5" cy="17" r="2.5"/></svg><span data-i18n>Özellikler</span></h2>
       <div class="panel-body" id="panelBody"></div>
     </aside>
     <div class="scrim" id="scrim"></div>
@@ -151,6 +164,8 @@
   <script src="js/dialogue-ui.js"></script>
   <script src="js/characters-ui.js"></script>
   <script src="js/drive.js"></script>
+  <script src="js/page-export.js"></script>
+  <script src="js/presentation.js"></script>
   <script src="js/app.js"></script>
 </body>
 </html>

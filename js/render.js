@@ -19,38 +19,68 @@
   }
 
   /* ---------- Sınıf ---------- */
+  // 20 × 20 birimlik tür simgeleri, dışa aktarılan SVG içinde de bağımsız çalışır.
+  function classGlyph(n) {
+    switch (String(n.stereotype || '').trim().toLowerCase()) {
+      case 'interface': return '<circle cx="10" cy="7" r="4.5"/><path d="M10 12v5M6 17h8"/>';
+      case 'enum': return '<path d="M3 5h1m4 0h9M3 10h1m4 0h9M3 15h1m4 0h9"/>';
+      case 'struct': return '<path d="m10 2 8 5-8 5-8-5zM2 11l8 5 8-5"/>';
+      case 'scriptableobject': return '<path d="M4 2h8l4 4v12H4zM12 2v5h4M7 10h6M7 14h4"/>';
+      case 'monobehaviour': return '<path d="m10 1.5 7.5 4.2v8.6L10 18.5l-7.5-4.2V5.7zM2.5 5.7 10 10l7.5-4.3M10 10v8.5"/>';
+      default: return '<rect x="2.5" y="2.5" width="15" height="15" rx="2.5"/><path d="M3 8h14M3 13h14"/>';
+    }
+  }
+
   function renderClass(n, T) {
-    const L = Geo.classLayout(n);
-    const x = n.x, y = n.y, w = L.w, h = L.h, r = 6;
-    const col = UML.nodeColor(n);
-    const c = App.Theme.tint(T, col);
-    const CL = Geo.CL;
-    let s = `<g class="node" data-node="${n.id}">`;
-    s += `<rect x="${f(x)}" y="${f(y)}" width="${f(w)}" height="${f(h)}" rx="${r}" fill="${T.node}"/>`;
-    const hh = L.show ? L.headerH : h;
+    const L = Geo.classLayout(n), CL = Geo.CL;
+    const x = n.x, y = n.y, w = L.w, h = L.h, r = 10;
+    const hue = UML.nodeColor(n) || T.accent;
+    const header = U.mix(T.node, hue, T.dark ? .16 : .10);
+    const outline = U.mix(T.nodeStroke, hue, .44);
+    const ink = U.mix(hue, T.text, T.dark ? .60 : .64);
+    const rule = U.mix(T.node, outline, .57);
+    const box = `x="${f(x)}" width="${f(w)}" height="${h}" rx="${r}"`;
+    let s = `<g class="node" data-node="${esc(n.id)}">`;
+    s += `<rect ${box} y="${f(y + 2.5)}" fill="${T.dark ? '#050610' : '#30345c'}" fill-opacity="${T.dark ? .32 : .09}" pointer-events="none"/>`;
+    s += `<rect ${box} y="${f(y)}" fill="${L.show ? T.node : header}"/>`;
     if (L.show) {
-      s += `<path d="M${f(x)},${f(y + hh)} V${f(y + r)} Q${f(x)},${f(y)} ${f(x + r)},${f(y)} H${f(x + w - r)} Q${f(x + w)},${f(y)} ${f(x + w)},${f(y + r)} V${f(y + hh)} Z" fill="${c.header}"/>`;
-    } else {
-      s += `<rect x="${f(x)}" y="${f(y)}" width="${f(w)}" height="${f(h)}" rx="${r}" fill="${c.header}"/>`;
+      s += `<path d="M${f(x)} ${f(y + L.headerH)}V${f(y + r)}a${r} ${r} 0 0 1 ${r} -${r}h${f(w - 2 * r)}a${r} ${r} 0 0 1 ${r} ${r}V${f(y + L.headerH)}Z" fill="${header}"/>`;
     }
-    s += `<rect x="${f(x)}" y="${f(y)}" width="${f(w)}" height="${f(h)}" rx="${r}" fill="none" stroke="${c.stroke}" stroke-width="1.4"/>`;
-    let ty = y + CL.headTop;
-    if (L.stereo) {
-      s += text(x + w / 2, ty + 11, L.stereo, { size: 11, italic: true, fill: T.textDim, anchor: 'middle' });
-      ty += CL.stereoH;
+    s += `<rect ${box} y="${f(y)}" fill="none" stroke="${outline}" stroke-width="1.3"/>`;
+
+    // Geometriye dokunmadan, simgeyi yalnızca başlıkla birlikte sığarsa çiz.
+    const titleW = Math.max(U.measure(n.name || ' ', CL.nameFont(n.abstract)), U.measure(L.stereo, U.font(11)));
+    const size = L.stereo ? 28 : 22;
+    let tx = x + CL.padX;
+    if (w - 2 * CL.padX - titleW >= size + 9) {
+      const cy = y + L.headerH / 2;
+      s += `<rect x="${f(tx)}" y="${f(cy - size / 2)}" width="${size}" height="${size}" rx="7" fill="${U.mix(header, hue, T.dark ? .30 : .20)}"/>`;
+      s += `<g transform="translate(${f(tx + size / 2)} ${f(cy)}) scale(${size === 28 ? .9 : .75}) translate(-10 -10)" fill="none" stroke="${ink}" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">${classGlyph(n)}</g>`;
+      tx += size + 9;
     }
-    s += text(x + w / 2, ty + 14, n.name || ' ', { size: 14, bold: true, italic: !!n.abstract, fill: T.text, anchor: 'middle' });
+    if (L.stereo) s += text(tx, y + CL.headTop + 10, L.stereo, { size: 11, fill: ink });
+    s += text(tx, y + L.headerH - CL.headBot - 5, n.name || ' ', { size: 14, bold: true, italic: !!n.abstract, fill: T.text });
+
     if (L.show) {
-      s += `<line x1="${f(x)}" y1="${f(y + L.attrY)}" x2="${f(x + w)}" y2="${f(y + L.attrY)}" stroke="${c.stroke}" stroke-width="1"/>`;
-      if (L.methY) s += `<line x1="${f(x)}" y1="${f(y + L.methY)}" x2="${f(x + w)}" y2="${f(y + L.methY)}" stroke="${c.stroke}" stroke-width="1"/>`;
+      const divider = (dy, inset) => `<path d="M${f(x + inset)} ${f(y + dy)}h${f(w - 2 * inset)}" stroke="${rule}"/>`;
+      s += divider(L.attrY, 0);
+      if (L.methY) s += divider(L.methY, CL.padX);
       const member = (m, by) => {
+        const left = x + CL.padX;
         let inner = '';
-        if (m.vis) inner += `<tspan fill="${T.vis[m.vis] || T.textDim}" font-weight="600">${esc(m.vis)}</tspan> `;
-        inner += esc(m.text);
-        return text(x + CL.padX, by, inner, { raw: true, size: 12, mono: true, fill: T.text, underline: m.static, italic: m.abstract });
+        if (m.vis) {
+          const color = T.vis[m.vis] || T.textDim;
+          s += `<rect x="${f(left - 3)}" y="${f(by - 10.5)}" width="13" height="13" rx="3.5" fill="${color}" fill-opacity=".13"/>`;
+          inner = `<tspan fill="${color}" font-weight="600">${esc(m.vis)}</tspan> `;
+        }
+        // Yalnız üst düzey tür ekini vurgula. İmza, alt çizgi ve italik aynı kalır.
+        const colon = UML.topIndexOf(m.text, ':');
+        if (colon < 0) inner += esc(m.text);
+        else inner += esc(m.text.slice(0, colon)) + `<tspan fill="${T.textDim}">${esc(m.text.slice(colon))}</tspan>`;
+        s += text(left, by, inner, { raw: true, size: 12, mono: true, fill: T.text, underline: m.static, italic: m.abstract });
       };
-      L.attrs.forEach((m, i) => { s += member(m, y + L.attrY + CL.compPad + i * CL.lineH + 13); });
-      L.meths.forEach((m, i) => { s += member(m, y + L.methY + CL.compPad + i * CL.lineH + 13); });
+      L.attrs.forEach((m, i) => member(m, y + L.attrY + CL.compPad + i * CL.lineH + 13));
+      L.meths.forEach((m, i) => member(m, y + L.methY + CL.compPad + i * CL.lineH + 13));
     }
     return s + '</g>';
   }

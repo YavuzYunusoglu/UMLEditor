@@ -6,17 +6,17 @@
   const themes = {
     dark: {
       name: 'dark', dark: true,
-      canvas: '#1b1d23', node: '#252832', nodeStroke: '#4b5263', header: '#2e3341',
-      text: '#e7e9ef', textDim: '#9aa2b3', edge: '#8a93a8', labelBg: '#1b1d23',
-      accent: '#5b8cff', frameStroke: '#4b5263',
+      canvas: '#13141d', node: '#212333', nodeStroke: '#565d78', header: '#303448',
+      text: '#f1f3ff', textDim: '#c2c8df', edge: '#9199b6', labelBg: '#13141d',
+      accent: '#9986ff', frameStroke: '#565d78',
       vis: { '+': '#3ecf8e', '-': '#ff6b6b', '#': '#f5a623', '~': '#5bc0eb' },
     },
     light: {
       name: 'light', dark: false,
-      canvas: '#f5f6f8', node: '#ffffff', nodeStroke: '#9aa3b5', header: '#edf0f5',
-      text: '#1e2330', textDim: '#5d6578', edge: '#5f6880', labelBg: '#f5f6f8',
-      accent: '#3b6cf6', frameStroke: '#a8b0c0',
-      vis: { '+': '#14975c', '-': '#d64545', '#': '#c27c0e', '~': '#2a86b5' },
+      canvas: '#f7f8fc', node: '#ffffff', nodeStroke: '#9ba3bc', header: '#e8ebf4',
+      text: '#202239', textDim: '#464c64', edge: '#69718e', labelBg: '#f7f8fc',
+      accent: '#6244df', frameStroke: '#a8b0c0',
+      vis: { '+': '#087449', '-': '#be304d', '#': '#925907', '~': '#17688e' },
     },
   };
 
@@ -30,22 +30,24 @@
     return { fill: U.mix('#ffffff', color, 0.12), stroke: U.mix(color, '#000000', 0.12), header: U.mix('#ffffff', color, 0.3) };
   }
 
-  let current = 'dark';
+  const scheme = global.matchMedia && global.matchMedia('(prefers-color-scheme: dark)');
+  let preference = 'system';
   try {
     const saved = global.localStorage && localStorage.getItem('umlstudio.theme');
-    if (saved && themes[saved]) current = saved;
+    if (saved === 'light' || saved === 'dark') preference = saved;
   } catch (e) { /* depolama yok */ }
 
   App.Theme = {
     themes, tint,
-    get name() { return current; },
-    current() { return themes[current]; },
+    get preference() { return preference; },
+    get name() { return preference === 'system' ? (scheme && !scheme.matches ? 'light' : 'dark') : preference; },
+    current() { return themes[this.name]; },
     set(name) {
-      if (!themes[name]) return;
-      current = name;
-      if (typeof document !== 'undefined') document.documentElement.dataset.theme = name;
+      if (name !== 'system' && !themes[name]) return;
+      preference = name;
+      if (typeof document !== 'undefined') document.documentElement.dataset.theme = this.name;
       try { localStorage.setItem('umlstudio.theme', name); } catch (e) { /* yok say */ }
     },
-    toggle() { this.set(current === 'dark' ? 'light' : 'dark'); },
+    toggle() { this.set(this.name === 'dark' ? 'light' : 'dark'); },
   };
 })(typeof window !== 'undefined' ? window : globalThis);

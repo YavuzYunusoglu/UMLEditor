@@ -11,9 +11,9 @@
   const COLORS = ['#4f8cff', '#b26bff', '#3ecf8e', '#f5a623', '#ff6b6b', '#2bc0d6', '#ff8a65', '#e6c34a', '#8e9bb0', '#f06292'];
 
   /* **kalın** ve `tuş` işaretlemeli çeviri metnini öğeye çevir */
-  function rich(str) {
+  function rich(str, glyph = 'relation') {
     const html = U.esc(str).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/`(.+?)`/g, '<kbd>$1</kbd>');
-    return h('li', { html });
+    return h('li', null, App.UI.iconEl(glyph, 16), h('span', { html }));
   }
 
   /* ---- alan yardımcıları: odakta tx başlat, bulanıklaşınca bitir ---- */
@@ -133,18 +133,18 @@
       ], tab.routing || 'orthogonal', (v) => { tab.routing = v; })),
       tabFontField(tab),
       h('div', { class: 'p-stats' },
-        stat(nClass, $t('sınıf')), stat(nFlow, $t('şekil')), stat(tab.edges.length, $t('bağlantı')))));
+        stat(nClass, $t('sınıf'), 'classBox'), stat(nFlow, $t('şekil'), 'shapes'), stat(tab.edges.length, $t('bağlantı'), 'relation'))));
     out.push(section($t('Belge'),
       field($t('Belge adı'), textInput(Store.doc.name, (v) => { Store.doc.name = v; Store.emit('docName'); }))));
     out.push(section($t('İpuçları'), h('ul', { class: 'p-tips' },
-      rich($t('Soldaki paletten öğeyi **sürükleyin** ya da tıklayın.')),
-      rich($t('Bir şeklin üzerine gelin, kenardaki **noktadan sürükleyerek** bağlayın. Boşluğa bırakırsanız yeni şekil oluşur.')),
-      rich($t('**Çift tıklama** ile metni düzenleyin; boş alana çift tıklayınca hızlı ekleme açılır.')),
-      rich($t('`Boşluk` + sürükle / sağ tık sürükle ile kaydırın, tekerlek ile yakınlaştırın.')),
-      rich($t('`Ctrl`+`K` komut paleti, `?` tüm kısayollar.')))));
+      rich($t('Soldaki paletten öğeyi **sürükleyin** ya da tıklayın.'), 'pointer'),
+      rich($t('Bir şeklin üzerine gelin, kenardaki **noktadan sürükleyerek** bağlayın. Boşluğa bırakırsanız yeni şekil oluşur.'), 'relation'),
+      rich($t('**Çift tıklama** ile metni düzenleyin; boş alana çift tıklayınca hızlı ekleme açılır.'), 'edit'),
+      rich($t('`Boşluk` + sürükle / sağ tık sürükle ile kaydırın, tekerlek ile yakınlaştırın.'), 'pan'),
+      rich($t('`Ctrl`+`K` komut paleti, `?` tüm kısayollar.'), 'keyboard'))));
     return out;
   }
-  function stat(n, label) { return h('div', { class: 'p-stat' }, h('b', null, String(n)), h('span', null, label)); }
+  function stat(n, label, glyph) { return h('div', { class: 'p-stat' }, App.UI.iconEl(glyph, 16), h('b', null, String(n)), h('span', null, label)); }
 
   function memberMenu(groups, onPick) {
     return groups.map((g) => ({ label: g.group, submenu: g.items.map((it) => ({ label: it, action: () => onPick(it) })) }));

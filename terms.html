@@ -5,17 +5,18 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Terms of Service – UML Studio</title>
   <meta name="description" content="Terms of service for UML Studio (UMLEditor).">
-  <meta name="theme-color" content="#181b21">
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='3' y='3' width='26' height='26' rx='6' fill='%235b8cff'/%3E%3Cpath d='M9 11h14M9 16h10M9 21h12' stroke='white' stroke-width='2.4' stroke-linecap='round'/%3E%3C/svg%3E">
+  <meta name="theme-color" content="#1b1b25">
+  <link rel="icon" href="icons/logo.svg" type="image/svg+xml">
   <style>
-    :root { --bg: #121419; --panel: #1b1e25; --border: #2a2e38; --text: #e6e8ee; --text2: #a2a9b8; --accent: #8fb0ff; color-scheme: dark; }
+    :root { --bg: #12121a; --panel: #1b1b25; --border: #2a2e38; --text: #e6e8ee; --text2: #a2a9b8; --accent: #bbacff; color-scheme: dark; }
     @media (prefers-color-scheme: light) {
-      :root { --bg: #eceef2; --panel: #ffffff; --border: #e1e4ea; --text: #1d222d; --text2: #586073; --accent: #2f5ee0; color-scheme: light; }
+      :root { --bg: #f6f6fb; --panel: #ffffff; --border: #e1e4ea; --text: #1d222d; --text2: #586073; --accent: #593bce; color-scheme: light; }
     }
     * { box-sizing: border-box; }
     body { margin: 0; background: var(--bg); color: var(--text); font: 15px/1.65 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
     main { max-width: 760px; margin: 0 auto; padding: 32px 16px 56px; }
-    nav { display: flex; gap: 16px; flex-wrap: wrap; margin-bottom: 16px; }
+    nav::before { content: ""; width: 26px; height: 26px; background: url(icons/logo.svg) center/contain; }
+    nav { align-items: center; display: flex; gap: 16px; flex-wrap: wrap; margin-bottom: 16px; }
     article { background: var(--panel); border: 1px solid var(--border); border-radius: 12px; padding: 24px clamp(16px, 4vw, 40px); }
     h1 { font-size: 26px; margin: 0 0 4px; }
     h2 { font-size: 17px; margin: 28px 0 6px; }

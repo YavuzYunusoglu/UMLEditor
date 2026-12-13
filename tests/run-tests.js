@@ -10,7 +10,7 @@ const ctx = { console, globalThis: null, TextEncoder };
 ctx.globalThis = ctx;
 vm.createContext(ctx);
 // Testler varsayılan dil (İngilizce) ile çalışır: vm bağlamında navigator yok
-for (const f of ['i18n.js', 'util.js', 'markdown.js', 'theme.js', 'uml.js', 'model.js', 'geometry.js', 'dialogue.js', 'render.js', 'layout.js', 'templates.js', 'csharp.js', 'mermaid.js', 'zip.js']) {
+for (const f of ['i18n.js', 'util.js', 'markdown.js', 'theme.js', 'uml.js', 'model.js', 'geometry.js', 'dialogue.js', 'render.js', 'layout.js', 'templates.js', 'csharp.js', 'mermaid.js', 'zip.js', 'page-export.js', 'presentation.js']) {
   vm.runInContext(fs.readFileSync(path.join(root, f), 'utf8'), ctx, { filename: f });
 }
 const App = ctx.App;
@@ -20,6 +20,134 @@ function test(name, fn) {
   try { fn(); passed++; console.log('  ok  ' + name); }
   catch (e) { failed++; console.log('  FAIL ' + name + '\n       ' + (e.stack || e).toString().split('\n').slice(0, 4).join('\n       ')); }
 }
+
+/* ---------- Sunum ve PDF ---------- */
+test('sayfa dışa aktarımı: A4 ve A3 boyutları PDF puntolarına ve PNG piksellerine çevrilir', () => {
+  for (const [width, height, px, py] of [[210, 297, 2480, 3508], [420, 297, 4961, 3508]]) {
+    const [w, h] = App.PageExport.dimensions(width, height, 72);
+    assert(Math.abs(w / 72 * 25.4 - width) < .001 && Math.abs(h / 72 * 25.4 - height) < .001);
+    assert.deepStrictEqual(plain(App.PageExport.dimensions(width, height, 300).map(Math.round)), [px, py]);
+  }
+});
+test('sayfa dışa aktarımı: negatif koordinatlar ve farklı yönlerde kırpmadan ortalama', () => {
+  const box = { x: -280, y: -170, width: 320, height: 240 };
+  for (const [w, h] of [[210, 297], [297, 210], [420, 297]]) {
+    const [x, y, width, height] = App.PageExport.pageBox(box, w, h);
+    assert(Math.abs(width / height - w / h) < 1e-6);
+    assert(width >= box.width && height >= box.height);
+    assert(Math.abs(x + width / 2 + 120) < 1e-6);
+    assert(Math.abs(y + height / 2 + 50) < 1e-6);
+  }
+});
+test('sunum: üyeler bağımsız gizlenir, asıl kart ve görünüm değişmez', () => {
+  const tab = App.Model.newTab('Sample');
+  const card = App.Model.createNode('class', 32, 40, {
+    name: 'User', attributes: '- email : string', methods: '+ Login() : bool', fs: 18, w: 440,
+  });
+  tab.nodes.push(card);
+  const original = plain(tab);
+  for (const fields of [true, false]) for (const methods of [true, false]) {
+    const view = App.Presentation.project(tab, { fields, methods, compact: true });
+    const svg = App.Render.renderTab(view, App.Theme.themes.light).nodes;
+    assert.strictEqual(svg.includes('email'), fields);
+    assert.strictEqual(svg.includes('Login'), methods);
+    assert.strictEqual(view.nodes[0].showMembers, fields || methods);
+    assert.deepStrictEqual(plain(App.Geo.center(App.Geo.bounds(view.nodes[0]))), plain(App.Geo.center(App.Geo.bounds(card))));
+  }
+  assert.deepStrictEqual(plain(tab), original);
+});
+
+test('sunum: seçim ve not filtresi açıkta bağlantı bırakmaz', () => {
+  const tab = App.Model.newTab('Subset');
+  const a = App.Model.createNode('class', 0, 0, { showMembers: false, methods: '+ Secret()' });
+  const b = App.Model.createNode('note', 0, 200);
+  const c = App.Model.createNode('class', 0, 400);
+  tab.nodes.push(a, b, c);
+  tab.edges.push(App.Model.createEdge(a.id, b.id, 'dependency'), App.Model.createEdge(a.id, c.id, 'association'));
+  const view = App.Presentation.project(tab, { notes: false, methods: true }, new Set([a.id, b.id]));
+  assert.strictEqual(view.nodes.length, 1);
+  assert.strictEqual(view.edges.length, 0);
+  assert.strictEqual(view.nodes[0].showMembers, false);
+  assert.strictEqual(App.Presentation.project(tab, { notes: true }).edges.length, 2);
+});
+
+test('sunum: yatay ve dikey boşluklarla elle bükülmüş çizgiler birlikte daralır', () => {
+  const tab = App.Model.newTab('Compact');
+  const a = App.Model.createNode('process', 0, 0, { w: 120, h: 80 });
+  const b = App.Model.createNode('process', 1120, 1080, { w: 120, h: 80 });
+  tab.nodes.push(a, b);
+  tab.edges.push(App.Model.createEdge(a.id, b.id, 'flow', { points: [{ x: 620, y: 580 }] }));
+  const view = App.Presentation.project(tab, { compact: true });
+  assert.deepStrictEqual(plain(view.edges[0].points), [{ x: 146, y: 106 }]);
+  assert.strictEqual(view.nodes[1].x, 172);
+  assert.strictEqual(view.nodes[1].y, 132);
+  assert.strictEqual(tab.edges[0].points[0].x, 620);
+});
+
+test('sunum: yön değişince tek satır yeniden dizilir, kartlar çakışmaz', () => {
+  const tab = App.Model.newTab('Cards');
+  for (let i = 0; i < 12; i++) {
+    const card = App.Model.createNode('class', 440 * i, 0, {
+      name: 'Class' + i, stereotype: 'MonoBehaviour', fs: i % 2 ? 13 : 16,
+      attributes: '- id : int', methods: '+ Execute() : bool',
+    });
+    if (i) tab.edges.push(App.Model.createEdge(tab.nodes[i - 1].id, card.id, 'association'));
+    tab.nodes.push(card);
+  }
+  const source = plain(tab);
+  for (const orientation of ['portrait', 'landscape']) for (const show of [true, false]) {
+    const view = App.Presentation.project(tab, { orientation, compact: true, fields: show, methods: show });
+    const bounds = App.Geo.contentBounds(view);
+    assert.strictEqual(bounds.h > bounds.w, orientation === 'portrait');
+    const boxes = view.nodes.map(App.Geo.bounds);
+    boxes.forEach((a, i) => {
+      for (const b of boxes.slice(i + 1)) {
+        assert(a.x + a.w < b.x || b.x + b.w < a.x || a.y + a.h < b.y || b.y + b.h < a.y);
+      }
+    });
+    assert.strictEqual(App.Geo.computeEdges(view).size, tab.edges.length);
+    assert(!/NaN|undefined/.test(App.Render.renderTab(view, App.Theme.themes.light).edges));
+  }
+  assert.deepStrictEqual(plain(tab), source);
+});
+
+test('sunum: seçili kartların düzeni, elle çizilmiş bağlantılar ve geri dönüş', () => {
+  const tab = App.Model.newTab('Selection');
+  const [a, b, c] = [0, 500, 1000].map(x => App.Model.createNode('class', x, 0));
+  tab.nodes.push(a, b, c);
+  tab.edges.push(App.Model.createEdge(a.id, b.id, 'association', { points: [{ x: 350, y: 700 }] }));
+  const selected = new Set([a.id, b.id]);
+  const portrait = App.Presentation.project(tab, { orientation: 'portrait' }, selected);
+  assert.strictEqual(portrait.nodes.length, 2);
+  assert.strictEqual(portrait.nodes[0].x, portrait.nodes[1].x);
+  assert.notStrictEqual(portrait.nodes[0].y, portrait.nodes[1].y);
+  assert(!portrait.edges[0].points);
+  const original = App.Presentation.project(tab, { orientation: 'portrait', reflow: false }, selected);
+  assert.deepStrictEqual(plain(original), plain(App.Presentation.project(tab, { orientation: 'auto' }, selected)));
+  assert.deepStrictEqual(plain(original.edges), plain(tab.edges));
+});
+
+test('sunum: dikey sayfada paket sınırları içerikleriyle birlikte taşınır', () => {
+  const tab = App.Model.newTab('Package');
+  const frame = App.Model.createNode('frame', 0, 0, { w: 2000, h: 300 });
+  tab.nodes.push(frame);
+  for (let i = 0; i < 5; i++) tab.nodes.push(App.Model.createNode('class', i * 350 + 50, 60));
+  const view = App.Presentation.project(tab, { orientation: 'portrait', compact: true });
+  const [f, ...cards] = view.nodes.map(App.Geo.bounds);
+  assert(f.h > f.w);
+  for (const b of cards) {
+    assert(b.x >= f.x && b.y >= f.y + 28 && b.x + b.w <= f.x + f.w && b.y + b.h <= f.y + f.h);
+  }
+  assert.strictEqual(frame.w, 2000);
+});
+
+test('sunum: otomatik ve elle seçilen kâğıt yönü', () => {
+  const size = App.Presentation.paperSize;
+  assert.deepStrictEqual(plain(size('A4', 'auto', { width: 500, height: 200 })), [297, 210]);
+  assert.deepStrictEqual(plain(size('A3', 'auto', { width: 10, height: 200 })), [297, 420]);
+  assert.deepStrictEqual(plain(size('A4', 'portrait', { width: 500, height: 200 })), [210, 297]);
+  assert.deepStrictEqual(plain(size('A3', 'landscape', { width: 10, height: 200 })), [420, 297]);
+});
 
 /* ---------- Üye ayrıştırma ---------- */
 test('parseMember: UML alanı', () => {

@@ -6,6 +6,13 @@
   const $t = App.$t || ((k) => k);
 
   const P = {
+    present: '<rect x="3" y="4" width="18" height="13" rx="2"/><path d="M12 17v4m-4 0h8M10 8l5 2.5-5 2.5z"/>',
+    printer: '<path d="M6 9V3h12v6M6 17H3V9h18v8h-3M6 14h12v7H6zM17 11.5h1"/>',
+    classBox: '<rect x="3" y="3" width="18" height="18" rx="3"/><path d="M3 9h18M3 15h18"/>',
+    shapes: '<path d="m7 3 5 9H2z"/><rect x="13" y="13" width="8" height="8" rx="1"/><circle cx="6" cy="18" r="3"/>',
+    relation: '<rect x="3" y="3" width="6" height="6" rx="1.5"/><rect x="15" y="15" width="6" height="6" rx="1.5"/><path d="M6 9v6a3 3 0 0 0 3 3h6"/>',
+    pointer: '<path d="m4 4 16 6-7 3-3 7zM13 13l7 7"/>',
+    pan: '<path d="M12 2v20M2 12h20M9 5l3-3 3 3M5 9l-3 3 3 3M9 19l3 3 3-3M19 9l3 3-3 3"/>',
     file: '<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/>',
     folder: '<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>',
     save: '<path d="M5 3h11l5 5v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z"/><path d="M7 3v5h8V3"/><rect x="7" y="13" width="10" height="7" rx="1"/>',
@@ -13,6 +20,7 @@
     redo: '<path d="m15 14 5-5-5-5"/><path d="M20 9H9a5 5 0 0 0 0 10h3"/>',
     import: '<path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/>',
     export: '<path d="M12 15V3"/><path d="m7 8 5-5 5 5"/><path d="M5 21h14"/>',
+    download: '<path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/>',
     layout: '<rect x="9" y="3" width="6" height="5" rx="1"/><rect x="3" y="16" width="6" height="5" rx="1"/><rect x="15" y="16" width="6" height="5" rx="1"/><path d="M12 8v4M6 16v-2h12v2"/>',
     fit: '<path d="M4 9V5a1 1 0 0 1 1-1h4M15 4h4a1 1 0 0 1 1 1v4M20 15v4a1 1 0 0 1-1 1h-4M9 20H5a1 1 0 0 1-1-1v-4"/>',
     sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',
@@ -66,7 +74,7 @@
 
   function icon(name, size) {
     const s = size || 16;
-    return `<svg class="ico" width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${P[name] || ''}</svg>`;
+    return `<svg aria-hidden="true" class="ico" width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${P[name] || ''}</svg>`;
   }
   function iconEl(name, size) { const span = document.createElement('span'); span.className = 'ico-wrap'; span.innerHTML = icon(name, size); return span; }
 
@@ -131,7 +139,8 @@
       if (!it) continue;
       if (it.sep) { menu.appendChild(h('div', { class: 'menu-sep' })); continue; }
       if (it.header) { menu.appendChild(h('div', { class: 'menu-header' }, it.header)); continue; }
-      const row = h('div', { class: 'menu-item' + (it.disabled ? ' disabled' : '') + (it.checked ? ' checked' : ''), role: 'menuitem' },
+      const row = h('div', { class: 'menu-item' + (it.disabled ? ' disabled' : '') + (it.checked ? ' checked' : ''), role: it.checked == null ? 'menuitem' : 'menuitemcheckbox',
+        tabindex: -1, 'aria-disabled': String(!!it.disabled), 'aria-checked': it.checked == null ? null : String(it.checked) },
         h('span', { class: 'menu-ico', html: it.icon ? icon(it.icon, 15) : '' }),
         h('span', { class: 'menu-label' }, it.label),
         it.shortcut ? h('span', { class: 'menu-kbd' }, it.shortcut) : null,
@@ -152,10 +161,33 @@
       } else {
         row.addEventListener('mouseenter', () => { closeDeeper(opts.level); menu.querySelectorAll('.menu-item.open').forEach((x) => x.classList.remove('open')); });
         // uzun basışla açılan menüde parmak kalkınca altta kalan öğe "tıklanmasın"
-        if (!it.disabled) row.addEventListener('click', (e) => { e.stopPropagation(); if (performance.now() - openedAt < clickGuard) return; closeMenus(); it.action && it.action(); });
+        if (!it.disabled) row.addEventListener('click', (e) => { e.stopPropagation(); if (e.detail && performance.now() - openedAt < clickGuard) return; closeMenus(); it.action && it.action(); });
       }
       menu.appendChild(row);
     }
+    // Klavye ile gezinirken odağı açık menüde tut.
+    menu.addEventListener('keydown', (e) => {
+      const rows = [...menu.querySelectorAll('.menu-item:not(.disabled)')];
+      const i = rows.indexOf(e.target);
+      if (e.key === 'ArrowDown') rows[(i + 1) % rows.length]?.focus();
+      else if (e.key === 'ArrowUp') rows[(i + rows.length - 1) % rows.length]?.focus();
+      else if (e.key === 'Enter' || e.key === ' ') {
+        if (!e.target.querySelector('.menu-sub')) document.querySelector('.tb-btn.open')?.focus();
+        e.target.click();
+        if (e.target.classList.contains('open')) openMenus.at(-1)?.querySelector('.menu-item:not(.disabled)')?.focus();
+      } else if (e.key === 'ArrowLeft' && opts.anchor) {
+        closeDeeper(opts.level - 1);
+        opts.anchor.classList.remove('open');
+        opts.anchor.focus();
+      } else if (e.key === 'Escape' || e.key === 'Tab') {
+        const trigger = document.querySelector('.tb-btn.open');
+        closeMenus();
+        trigger?.focus();
+        if (e.key === 'Tab') return;
+      } else return;
+      e.preventDefault();
+      e.stopPropagation();
+    });
     menu.dataset.level = opts.level || 0;
     document.body.appendChild(menu);
     const r = menu.getBoundingClientRect();
@@ -181,14 +213,16 @@
   }
 
   function dropdown(btn, itemsFn) {
+    btn.setAttribute('aria-haspopup', 'menu');
     btn.addEventListener('click', (e) => {
       e.stopPropagation();
       const wasOpen = btn.classList.contains('open');
       closeMenus();
       if (wasOpen) return;
       const r = btn.getBoundingClientRect();
-      showMenu(r.left, r.bottom + 4, typeof itemsFn === 'function' ? itemsFn() : itemsFn);
+      const menu = showMenu(r.left, r.bottom + 4, typeof itemsFn === 'function' ? itemsFn() : itemsFn);
       btn.classList.add('open');
+      if (!e.detail) menu.querySelector('.menu-item:not(.disabled)')?.focus();
     });
   }
 
@@ -199,7 +233,7 @@
   let modalStack = [];
   function modal(opts) {
     const overlay = h('div', { class: 'modal-overlay' });
-    const box = h('div', { class: 'modal' + (opts.wide ? ' wide' : '') + (opts.className ? ' ' + opts.className : ''), role: 'dialog' });
+    const box = h('div', { class: 'modal' + (opts.wide ? ' wide' : '') + (opts.className ? ' ' + opts.className : ''), role: 'dialog', 'aria-modal': 'true', 'aria-label': opts.title });
     const close = () => { overlay.remove(); modalStack = modalStack.filter((m) => m !== api); opts.onClose && opts.onClose(); };
     const head = h('div', { class: 'modal-head' }, h('div', { class: 'modal-title' }, opts.title || ''), h('button', { class: 'icon-btn', title: $t('Kapat (Esc)'), html: icon('x'), onclick: close }));
     const body = h('div', { class: 'modal-body' });
@@ -263,7 +297,7 @@
   let toastBox = null;
   function toast(msg, type, opts) {
     opts = opts || {};
-    if (!toastBox) { toastBox = h('div', { class: 'toasts' }); document.body.appendChild(toastBox); }
+    if (!toastBox) { toastBox = h('div', { class: 'toasts', role: 'status' }); document.body.appendChild(toastBox); }
     const t = h('div', { class: 'toast ' + (type || '') + (opts.action ? ' has-action' : '') }, h('span', null, msg));
     const hide = () => { t.classList.remove('show'); setTimeout(() => t.remove(), 300); };
     if (opts.action) {

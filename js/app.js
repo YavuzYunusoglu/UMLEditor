@@ -382,7 +382,7 @@
 
     showShortcuts() {
       const rows = [
-        [$t('Genel'), [['Ctrl+S', $t('Kaydet')], ['Ctrl+Shift+S', $t('Farklı kaydet')], ['Ctrl+O', $t('Aç')], ['Ctrl+K | /', $t('Komut paleti / hızlı ekle')], ['Ctrl+Z / Ctrl+Y', $t('Geri al / Yinele')], ['?', $t('Bu pencere')]]],
+        [$t('Genel'), [['Ctrl+S', $t('Kaydet')], ['Ctrl+Shift+S', $t('Farklı kaydet')], ['Ctrl+O', $t('Aç')], ['Ctrl+P', $t('Sunum ve PDF')], ['Ctrl+K | /', $t('Komut paleti / hızlı ekle')], ['Ctrl+Z / Ctrl+Y', $t('Geri al / Yinele')], ['?', $t('Bu pencere')]]],
         [$t('Düzenleme'), [['Ctrl+C / X / V', $t('Kopyala / Kes / Yapıştır')], ['Ctrl+D', $t('İmlecin olduğu yere çoğalt')], [$t('Alt + şekli sürükle'), $t('Çoğaltarak taşı')], ['Ctrl+A', $t('Tümünü seç')], ['Delete', $t('Sil')], ['F2 / Enter', $t('Metni düzenle')], [$t('Ok tuşları'), $t('Kaydır (Shift: 10px)')], ['Ctrl+G', $t('Seçimi grupla')], ['Ctrl+Enter', $t('Üye düzenlemeyi bitir')]]],
         [$t('Görünüm'), [[$t('Tekerlek'), $t('Yakınlaştır')], [$t('Boşluk + sürükle'), $t('Kaydır')], [$t('Orta / sağ tık sürükle'), $t('Kaydır')], ['Shift+1', $t('Ekrana sığdır')], ['Ctrl+0', '100%'], ['Ctrl+ + / -', $t('Yakınlaştır / uzaklaştır')], [$t('Alt + sürükle'), $t('Yapışmayı kapat')]]],
         [$t('Seçim'), [[$t('Shift / Ctrl + tık'), $t('Seçime ekle')], [$t('Sağa doğru çerçeve'), $t('Tamamen içeridekiler')], [$t('Sola doğru çerçeve'), $t('Değenler')]]],
@@ -485,7 +485,11 @@
       { label: $t('JSON belgesinden sekmeler…'), icon: 'file', action: Actions.importJsonTabs },
       { label: $t('JSON belgesini aç…'), icon: 'folder', shortcut: 'Ctrl+O', action: Actions.open },
     ]);
+    $('btnPresent').prepend(UI.iconEl('present', 17));
+    $('btnPresent').addEventListener('click', App.Presentation.open);
     UI.dropdown($('btnExport'), () => [
+      { label: $t('Sunum ve PDF'), icon: 'present', shortcut: 'Ctrl+P', action: App.Presentation.open },
+      { sep: true },
       ...(Store.doc.tabs.some(App.Dialogue.isDialogueTab) ? [
         { header: $t('Oyun diyaloğu') },
         { label: $t('Diyalog JSON (Unity)…'), icon: 'chat', action: () => App.DialogueUI.exportDialog('unity') },
@@ -517,7 +521,33 @@
     $('btnUndo').addEventListener('click', () => Store.undo());
     $('btnRedo').addEventListener('click', () => Store.redo());
     $('btnFit').addEventListener('click', () => Editor.fitView());
-    $('btnTheme').addEventListener('click', Actions.toggleTheme);
+    const motion = matchMedia('(prefers-reduced-motion: reduce)');
+    const chooseTheme = (name) => {
+      App.Theme.set(name);
+      Store.emit('theme');
+      updateThemeButton();
+    };
+    UI.dropdown($('btnTheme'), () => [
+      { header: $t('Tema') },
+      ...[['system', $t('Sistem teması')], ['light', $t('Açık')], ['dark', $t('Koyu')]].map(([name, label]) =>
+        ({ label, checked: App.Theme.preference === name, action: () => chooseTheme(name) })),
+      { sep: true },
+      { label: motion.matches ? $t('Hareketi azalt (sistem)') : $t('Hareketi azalt'),
+        disabled: motion.matches, checked: motion.matches || document.documentElement.dataset.motion === 'reduce',
+        action: () => {
+          const root = document.documentElement;
+          const reduce = root.dataset.motion !== 'reduce';
+          root.dataset.motion = reduce ? 'reduce' : 'auto';
+          try { localStorage.setItem('umlstudio.reduceMotion', String(reduce)); } catch (e) { /* geçici */ }
+        } },
+    ]);
+    matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => {
+      if (App.Theme.preference === 'system') {
+        document.documentElement.dataset.theme = App.Theme.name;
+        updateThemeButton();
+        Store.emit('theme');
+      }
+    });
     $('btnHelp').addEventListener('click', Actions.showShortcuts);
     $('btnCmd').addEventListener('click', () => openCommandPalette());
     $('btnChars').addEventListener('click', () => App.CharactersUI.open());
@@ -564,8 +594,9 @@
 
   function updateThemeButton() {
     const b = document.getElementById('btnTheme');
-    b.innerHTML = icon(App.Theme.name === 'dark' ? 'sun' : 'moon', 17);
-    b.title = App.Theme.name === 'dark' ? $t('Açık temaya geç') : $t('Koyu temaya geç');
+    b.innerHTML = icon(App.Theme.name === 'dark' ? 'moon' : 'sun', 18);
+    b.title = $t('Görünüm ayarları');
+    document.querySelector('meta[name="theme-color"]').content = App.Theme.current().dark ? '#1b1b25' : '#ffffff';
   }
 
   function updateUndoButtons() {
@@ -578,8 +609,9 @@
     document.title = (Store.dirty ? '• ' : '') + name + ' — UML Studio';
     const inp = document.getElementById('docName');
     if (document.activeElement !== inp) inp.value = name;
-    document.getElementById('saveState').textContent = Store.dirty ? $t('Kaydedilmedi (tarayıcıda otomatik saklandı)') : $t('Kaydedildi');
-    document.getElementById('saveState').classList.toggle('dirty', Store.dirty);
+    const state = document.getElementById('saveState');
+    state.textContent = state.title = Store.dirty ? $t('Kaydedilmedi (tarayıcıda otomatik saklandı)') : $t('Kaydedildi');
+    state.classList.toggle('dirty', Store.dirty);
   }
 
   function updateStatus() {
@@ -587,6 +619,8 @@
     document.getElementById('zoomLabel').textContent = Math.round(v.zoom * 100) + '%';
     document.getElementById('toggleSnap').classList.toggle('active', Editor.settings.snap);
     document.getElementById('toggleGrid').classList.toggle('active', Editor.settings.grid);
+    document.getElementById('toggleSnap').setAttribute('aria-pressed', Editor.settings.snap);
+    document.getElementById('toggleGrid').setAttribute('aria-pressed', Editor.settings.grid);
     document.getElementById('toggleSelect').classList.toggle('active', Editor.selectMode);
     const t = Store.tab;
     const sel = Store.sel.nodes.size + Store.sel.edges.size;
@@ -616,14 +650,14 @@
         const items = App.Templates.items.filter((i) => i.section === sec.id && (!q || q.split(/\s+/).every((w) => norm(i.label + ' ' + sec.label + ' ' + (i.alt || '')).includes(w))));
         if (!items.length) continue;
         const isCol = !q && collapsed[sec.id];
-        const head = h('button', { class: 'pal-head' + (isCol ? ' collapsed' : ''), html: icon('chevron', 14) + `<span>${U.esc(sec.label)}</span><em>${items.length}</em>` });
+        const head = h('button', { 'aria-expanded': String(!isCol), class: 'pal-head' + (isCol ? ' collapsed' : ''), html: icon('chevron', 14) + `<span>${U.esc(sec.label)}</span><em>${items.length}</em>` });
         head.addEventListener('click', () => { collapsed[sec.id] = !collapsed[sec.id]; savePalState(); render(); });
         const grid = h('div', { class: 'pal-grid' + (sec.id === 'uml' || sec.id === 'flow' || sec.id === 'dialogue' ? '' : ' list') });
         for (const it of items) {
-          const el = h('div', { class: 'pal-item', draggable: 'true', title: $t('{label} — tıkla veya sürükle', { label: it.label }), tabindex: 0 },
+          const el = h('div', { class: 'pal-item', role: 'button', draggable: 'true', title: $t('{label} — tıkla veya sürükle', { label: it.label }), tabindex: 0 },
             h('span', { class: 'pal-ico', html: UI.paletteIcon(it) }), h('span', { class: 'pal-label' }, it.label));
           el.addEventListener('click', () => { if (isCompact()) closePanes(); Editor.insertItem(it); });
-          el.addEventListener('keydown', (e) => { if (e.key === 'Enter') Editor.insertItem(it); });
+          el.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); el.click(); } });
           el.addEventListener('dragstart', (e) => { e.dataTransfer.setData('application/x-umlstudio', it.id); e.dataTransfer.effectAllowed = 'copy'; });
           grid.appendChild(el);
         }
@@ -646,7 +680,7 @@
     const items = all.filter((it) => !q || q.split(/\s+/).every((w) => norm(it.label + ' ' + it.alt + ' ' + $t('Karakterler')).includes(w)));
     if (q && !items.length) return h('div');
     const isCol = !q && collapsed.characters;
-    const head = h('button', { class: 'pal-head' + (isCol ? ' collapsed' : ''), html: icon('chevron', 14) + `<span>${U.esc($t('Karakterler'))}</span><em>${all.length}</em>` });
+    const head = h('button', { 'aria-expanded': String(!isCol), class: 'pal-head' + (isCol ? ' collapsed' : ''), html: icon('chevron', 14) + `<span>${U.esc($t('Karakterler'))}</span><em>${all.length}</em>` });
     head.addEventListener('click', () => { collapsed.characters = !collapsed.characters; savePalState(); renderPalette(); });
     if (isCol) return h('div', { class: 'pal-section' }, head);
     const grid = h('div', { class: 'pal-grid list pal-scroll' });
@@ -670,7 +704,7 @@
     if (q && !items.length) return h('div');
     const nClosed = all.filter((t) => t.closed).length;
     const isCol = !q && collapsed.pages;
-    const head = h('button', { class: 'pal-head' + (isCol ? ' collapsed' : ''), html: icon('chevron', 14) + `<span>${U.esc($t('Sayfalar'))}</span><em>${nClosed ? U.esc($t('{n} kapalı', { n: nClosed })) + ' · ' : ''}${all.length}</em>` });
+    const head = h('button', { 'aria-expanded': String(!isCol), class: 'pal-head' + (isCol ? ' collapsed' : ''), html: icon('chevron', 14) + `<span>${U.esc($t('Sayfalar'))}</span><em>${nClosed ? U.esc($t('{n} kapalı', { n: nClosed })) + ' · ' : ''}${all.length}</em>` });
     head.addEventListener('click', () => { collapsed.pages = !collapsed.pages; savePalState(); renderPalette(); });
     if (isCol) return h('div', { class: 'pal-section' }, head);
     const list = h('div', { class: 'pal-pages pal-scroll' });
@@ -704,11 +738,18 @@
   }
   function tabDot(t) {
     const d = dotInfo(t);
-    return h('span', { class: d.cls, style: d.color ? { background: d.color } : null });
+    const glyph = d.cls.includes('dlg') ? 'chat' : d.cls.includes('flow') ? 'layout' : 'classBox';
+    return h('span', { class: d.cls, html: icon(glyph, 16), style: d.color ? { color: d.color } : null });
   }
 
   function tabEl(id) {
-    const el = h('div', { class: 'tab' });
+    const el = h('div', { class: 'tab', tabindex: 0 });
+    el.addEventListener('keydown', (e) => {
+      if (e.target === el && (e.key === 'Enter' || e.key === ' ')) {
+        e.preventDefault();
+        Store.setActiveTab(id);
+      }
+    });
     el.addEventListener('pointerdown', (e) => {
       if (e.target.closest('.tab-close, .tab-input')) return;
       if (e.button === 0) Store.setActiveTab(id);
@@ -742,6 +783,7 @@
       if (!el) tabEls.set(t.id, (el = tabEl(t.id)));
       const owner = App.Dialogue.isDialogueTab(t) ? App.Dialogue.tabOwner(Store.doc, t) : null;
       el.className = 'tab' + (t.id === Store.doc.activeTab ? ' active' : '');
+      el.setAttribute('aria-current', String(t.id === Store.doc.activeTab));
       el.title = $t('{name} — çift tıkla: yeniden adlandır', { name: t.name }) + (owner ? ' · ' + $t('Karakter sayfası: {name}', { name: owner.name }) : '') + ' · ' + $t('sürükle: sırala');
       if (!el.querySelector('.tab-input')) {
         el.replaceChildren(tabDot(t), h('span', { class: 'tab-name' }, t.name),
@@ -753,6 +795,7 @@
     // sıra değişmediyse öğelere dokunma (sürükleme başlarken öğe DOM'dan çıkmasın)
     if (els.length !== bar.children.length || els.some((el, i) => bar.children[i] !== el)) bar.replaceChildren(...els);
     // etkin sekmeyi görünür yap (scrollIntoView sayfanın kendisini de kaydırabildiği için elle)
+    document.getElementById('btnChars').hidden = !App.Dialogue.isDialogueTab(Store.tab);
     const active = bar.querySelector('.tab.active');
     if (active) {
       const l = active.offsetLeft, r = l + active.offsetWidth;
@@ -819,6 +862,7 @@
       act($t('Yeni sekme'), 'plus', () => Actions.addTab()),
       act($t('Yeni diyalog sekmesi'), 'chat', () => Actions.addDialogueTab()),
       act($t('Karakter sayfası'), 'users', () => App.CharactersUI.open()),
+      act($t('Sunum ve PDF'), 'present', App.Presentation.open, 'Ctrl+P'),
       act($t('PNG olarak dışa aktar'), 'image', () => Actions.exportImageDialog('png')),
       act($t('SVG olarak dışa aktar'), 'image', () => Actions.exportImageDialog('svg')),
       act($t('C# script\'leri dışa aktar (.zip)'), 'code', () => IO.exportCSharpZip()),
@@ -847,7 +891,7 @@
     const input = h('input', { class: 'cmd-input', placeholder: $t('Şekil, Unity şablonu veya komut ara…'), spellcheck: false });
     const list = h('div', { class: 'cmd-list' });
     let filtered = all, idx = 0;
-    const m = UI.modal({ title: at ? $t('Hızlı ekle') : $t('Komut paleti'), body: h('div', { class: 'cmd' }, input, list), className: 'cmd-modal' });
+    const m = UI.modal({ title: at ? $t('Hızlı ekle') : $t('Komut paleti'), body: h('div', { class: 'cmd' }, UI.iconEl('search', 18), input, list), className: 'cmd-modal' });
     const run = (it) => { m.close(); setTimeout(() => it.run(), 0); };
     const render = () => {
       const q = norm(input.value.trim());
@@ -944,7 +988,7 @@
 
   /* ======================= KISAYOLLAR ======================= */
   function onKey(e) {
-    if (UI.topModal()) return;
+    if (UI.topModal() || e.defaultPrevented || (e.key === 'Enter' && e.target instanceof HTMLButtonElement)) return;
     const mod = e.ctrlKey || e.metaKey;
     const k = e.key.length === 1 ? e.key.toLowerCase() : e.key;
     if (mod && k === 's') {
@@ -954,6 +998,12 @@
     }
     if (mod && k === 'o') { e.preventDefault(); Actions.open(); return; }
     if (mod && k === 'k') { e.preventDefault(); openCommandPalette(); return; }
+    if (mod && k === 'p' && !App.CharactersUI.isOpen && !e.shiftKey) {
+      e.preventDefault();
+      UI.closeMenus();
+      App.Presentation.open();
+      return;
+    }
     if (App.CharactersUI.isOpen) {
       if (k === 'Escape' && !UI.closeMenus()) { e.preventDefault(); App.CharactersUI.close(); return; }
       if (Editor.isTyping(e.target)) return;
@@ -1104,7 +1154,6 @@ public class Enemy : MonoBehaviour, IDamageable {
       const k = isD + '|' + (isD ? App.Dialogue.reg(Store.doc).characters.map((c) => [c.id, c.name, c.color, c.role || '', (c.portrait || '').length].join(':')).join(',') : '') +
         '|' + Store.doc.activeTab + '|' + Store.doc.tabs.map((t) => { const d = dotInfo(t); return [t.id, t.name, t.closed ? 1 : 0, d.cls, d.color].join(':'); }).join(',');
       if (k !== palKind) { palKind = k; renderPalette(); }
-      document.getElementById('btnChars').hidden = !isD;
     };
     Store.on('tab', syncPalette);
     Store.on('load', syncPalette);
