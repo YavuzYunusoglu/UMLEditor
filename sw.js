@@ -1,6 +1,6 @@
 /* UML Studio service worker: önce ağ, ağ yoksa önbellek.
    Böylece yeni sürüm yayınlandığında hemen gelir, internet yokken de uygulama açılır. */
-const CACHE = 'umlstudio-v10';
+const CACHE = 'umlstudio-v11';
 const SHELL = [
   './', 'index.html', 'privacy.html', 'terms.html', 'manifest.webmanifest', 'css/style.css',
   'js/config.js', 'js/i18n.js', 'js/util.js', 'js/markdown.js', 'js/theme.js', 'js/uml.js', 'js/model.js', 'js/geometry.js', 'js/dialogue.js', 'js/render.js', 'js/layout.js',

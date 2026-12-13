@@ -111,6 +111,56 @@ test('sunum: yön değişince tek satır yeniden dizilir, kartlar çakışmaz', 
   assert.deepStrictEqual(plain(tab), source);
 });
 
+test('sunum: yoğun sınıf ağında bağlantılar kartlardan geçmez, önizleme tekrarlanabilir', () => {
+  const tab = App.Model.newTab('Network');
+  for (let i = 0; i < 20; i++) {
+    tab.nodes.push(App.Model.createNode('class', i * 300, 0, {
+      name: 'Node' + i, fs: i % 3 === 0 ? 16 : 13, methods: '+ Run() : bool',
+    }));
+  }
+  function link(a, b) {
+    tab.edges.push(App.Model.createEdge(tab.nodes[a].id, tab.nodes[b].id, 'association'));
+  }
+  for (let i = 0; i < 15; i++) {
+    link(i, i + 5);
+    if (i % 2 === 0) link(i, i + 4);
+  }
+  link(0, 19);
+  link(19, 6);
+  const original = plain(tab);
+  for (const orientation of ['portrait', 'landscape']) {
+    const opts = { orientation, compact: true, methods: orientation === 'portrait' };
+    const view = App.Presentation.project(tab, opts);
+    assert.deepStrictEqual(plain(view), plain(App.Presentation.project(tab, opts)));
+    const geom = App.Geo.computeEdges(view);
+    assert.strictEqual(geom.size, tab.edges.length);
+    const boxes = view.nodes.map(App.Geo.bounds);
+    for (const { pts } of geom.values()) {
+      for (let i = 1; i < pts.length; i++) {
+        const a = pts[i - 1], b = pts[i];
+        // Geo.simplify yarım birimden kısa parçaları birleştirir.
+        assert(Math.abs(a.x - b.x) < .5 || Math.abs(a.y - b.y) < .5);
+        for (const box of boxes) {
+          assert(Math.max(a.x, b.x) <= box.x || Math.min(a.x, b.x) >= box.x + box.w ||
+            Math.max(a.y, b.y) <= box.y || Math.min(a.y, b.y) >= box.y + box.h);
+        }
+      }
+    }
+  }
+  assert.deepStrictEqual(plain(tab), original);
+});
+
+test('sunum: yan yana kartların arasına sığmayan etiket ayrı bir çizgiye taşınır', () => {
+  const tab = App.Model.newTab('Labels');
+  const a = App.Model.createNode('class', 0, 0), b = App.Model.createNode('class', 250, 0);
+  tab.nodes.push(a, b);
+  tab.edges.push(App.Model.createEdge(a.id, b.id, 'inheritance', { label: 'Inheritance' }));
+  const view = App.Presentation.project(tab, { orientation: 'landscape', compact: true });
+  const g = App.Geo.computeEdges(view).get(tab.edges[0].id);
+  assert.strictEqual(view.edges[0].label, 'Inheritance');
+  for (const box of view.nodes.map(App.Geo.bounds)) assert(g.labelPos.y - 10 > box.y + box.h);
+});
+
 test('sunum: seçili kartların düzeni, elle çizilmiş bağlantılar ve geri dönüş', () => {
   const tab = App.Model.newTab('Selection');
   const [a, b, c] = [0, 500, 1000].map(x => App.Model.createNode('class', x, 0));

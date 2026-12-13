@@ -91,7 +91,7 @@
     const fontFamily = U.FONT_SANS.replace(/"/g, "'");
     const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="${x} ${y} ${w} ${h}" font-family="${fontFamily}">` +
       bg + out.frames + out.edges + out.nodes + out.labels + '</svg>';
-    return { svg, w, h };
+    return { svg, w, h, geom: out.geom };
   }
 
   function exportSVG(opts) {
