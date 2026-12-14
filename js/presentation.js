@@ -226,7 +226,7 @@
     return ordered.map(p => p.entry);
   }
 
-  function arrange(nodes, edges, ratio, gap) {
+  function arrange(nodes, edges, ratio, gap, labelFont) {
     if (nodes.length < 2) return;
     const dense = nodes.length >= 10 && nodes.length <= 100 && edges.length >= nodes.length &&
       edges.length <= 300 && nodes.some(n => n.type === 'class');
@@ -277,7 +277,7 @@
       delete e.points;
       e.routing = 'orthogonal';
       if (a.i === b.i) {
-        const labelFits = !e.label || U.measure(e.label, U.font(12)) + 42 < gap;
+        const labelFits = !e.label || U.measure(e.label, labelFont) + 42 < gap;
         if (Math.abs(a.j - b.j) === 1 && labelFits) {
           e.fromSide = a.j < b.j ? 'right' : 'left';
           e.toSide = a.j < b.j ? 'left' : 'right';
@@ -340,7 +340,8 @@
     const ratio = (w - 16) / (h - 16);
     const gap = opts.compact ? 60 : 84;
     const frames = tab.nodes.filter(n => n.type === 'frame').sort((a, b) => a.w * a.h - b.w * b.h);
-    if (!frames.length) return arrange(tab.nodes, tab.edges, ratio, gap);
+    const labelFont = U.font(12 * (tab.fontSize || Geo.BASE_FS) / Geo.BASE_FS);
+    if (!frames.length) return arrange(tab.nodes, tab.edges, ratio, gap, labelFont);
 
     // Paket sınırlarını taşımadan önce mevcut içeriklerini belirle.
     const groups = new Map();
@@ -361,7 +362,7 @@
       if (!children) continue;
       const ids = new Set(children.map(n => n.id));
       const edges = tab.edges.filter(e => ids.has(e.from) && ids.has(e.to));
-      arrange(children, edges, ratio, gap);
+      arrange(children, edges, ratio, gap, labelFont);
       if (!frame) break;
       const box = Geo.unionBounds(children.map(Geo.bounds));
       contents.set(frame, { box, edges });
@@ -384,19 +385,20 @@
     tab.nodes = tab.nodes.filter(n => (!selection || selection.has(n.id)) && (opts.notes || n.type !== 'note'));
     const ids = new Set(tab.nodes.map(n => n.id));
     tab.edges = tab.edges.filter(e => ids.has(e.from) && ids.has(e.to));
+    const hasClasses = tab.nodes.some(n => n.type === 'class');
+    if (hasClasses) tab.fontSize = (tab.fontSize || Geo.BASE_FS) * 14 / 12;
     for (const n of tab.nodes) {
+      if (hasClasses && (n.type === 'note' || n.type === 'text')) {
+        Geo.setFontSize(n, Math.round(16 * Geo.fontScale(n)));
+      }
       if (n.type !== 'class') continue;
       const before = Geo.nodeSize(n);
+      n[Geo.PRESENTATION] = true;
       if (!opts.fields) n.attributes = '';
       if (!opts.methods) n.methods = '';
       n.showMembers = n.showMembers !== false && !!(n.attributes || n.methods);
-      // Geniş kartları daraltırken başlıktaki tür simgesine yer bırak.
-      if (opts.compact) {
-        const title = U.measure(n.name || ' ', Geo.CL.nameFont(n.abstract));
-        const label = U.measure(App.UML.stereoLabel(n), U.font(11));
-        const width = Math.max(title, label) + 2 * Geo.CL.padX + (n.stereotype ? 37 : 31);
-        n.w = Math.min(before.w, Math.ceil(width * Geo.fontScale(n)));
-      }
+      // Sıkı yerleşimde genişliği yalnızca görünen metin belirler.
+      if (opts.compact) n.w = 0;
       const after = Geo.nodeSize(n);
       n.x += (before.w - after.w) / 2;
       n.y += (before.h - after.h) / 2;
@@ -619,7 +621,7 @@
       const pad = 8 / scale;
       // Baskıdaki yaklaşık üye / sınıf adı yüksekliğini punto olarak denetle.
       const small = tab.nodes.some(n => n.type === 'class' &&
-        (n.showMembers ? 12 : 14) * Geo.fontScale(n) * scale * 72 / 25.4 < 8);
+        (n.showMembers ? Geo.SLIDE_CL.memberSize : Geo.SLIDE_CL.nameSize) * Geo.fontScale(n) * scale * 72 / 25.4 < 8);
       if (small) {
         warning.hidden = false;
         warning.textContent = opts.paper === 'A4'

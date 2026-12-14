@@ -4,11 +4,23 @@
   const App = (global.App = global.App || {});
   const U = App.U, UML = App.UML;
 
+  function classFonts(nameSize, stereoSize, memberSize, italicStereo) {
+    return {
+      nameSize, stereoSize, memberSize,
+      nameFont: (abs) => U.font(nameSize, { bold: true, italic: abs }),
+      stereoFont: U.font(stereoSize, { italic: italicStereo }),
+      memberFont: (st) => U.font(memberSize, { mono: true, italic: st && st.abstract }),
+    };
+  }
   const CL = {
     padX: 12, headTop: 8, headBot: 8, stereoH: 15, nameH: 19, compPad: 6, lineH: 18, emptyComp: 10, minW: 150,
-    nameFont: (abs) => U.font(14, { bold: true, italic: abs }),
-    stereoFont: U.font(11, { italic: true }),
-    memberFont: (st) => U.font(12, { mono: true, italic: st && st.abstract }),
+    ...classFonts(14, 11, 12, true),
+  };
+  // Yalnızca geçici sunum kartlarında kullanılır. Ölçüm ve SVG aynı stili okur.
+  const PRESENTATION = Symbol('presentation');
+  const SLIDE_CL = {
+    ...CL, padX: 10, stereoH: 18, nameH: 24, lineH: 21, minW: 144,
+    ...classFonts(20, 14, 14, false),
   };
   const FLOW_FONT = U.font(13);
   const FLOW_LINE = 17;
@@ -16,23 +28,24 @@
   const layoutCache = new WeakMap();
 
   function classLayout(n) {
+    const style = n[PRESENTATION] ? SLIDE_CL : CL;
     const key = [n.name, n.stereotype, n.abstract, n.attributes, n.methods, n.showMembers, n.w].join('\u0001');
     const c = layoutCache.get(n);
-    if (c && c.key === key) return c.val;
+    if (c && c.key === key && c.val.style === style) return c.val;
     const stereo = UML.stereoLabel(n);
     const show = n.showMembers !== false;
     const attrs = show ? UML.splitLines(n.attributes).map(UML.memberDisplay) : [];
     const meths = show ? UML.splitLines(n.methods).map(UML.memberDisplay) : [];
     const isEnum = String(n.stereotype || '').toLowerCase() === 'enum';
-    let w = U.measure(n.name || ' ', CL.nameFont(!!n.abstract));
-    if (stereo) w = Math.max(w, U.measure(stereo, CL.stereoFont));
-    const memW = (m) => U.measure((m.vis ? m.vis + ' ' : '') + m.text, CL.memberFont(m));
+    let w = U.measure(n.name || ' ', style.nameFont(!!n.abstract));
+    if (stereo) w = Math.max(w, U.measure(stereo, style.stereoFont));
+    const memW = (m) => U.measure((m.vis ? m.vis + ' ' : '') + m.text, style.memberFont(m));
     for (const m of attrs) w = Math.max(w, memW(m));
     for (const m of meths) w = Math.max(w, memW(m));
-    const contentW = Math.ceil(w + CL.padX * 2);
-    const width = Math.max(contentW, CL.minW, n.w || 0);
-    const headerH = CL.headTop + (stereo ? CL.stereoH : 0) + CL.nameH + CL.headBot;
-    const compH = (k) => (k ? k * CL.lineH + CL.compPad * 2 : CL.emptyComp);
+    const contentW = Math.ceil(w + style.padX * 2);
+    const width = Math.max(contentW, style.minW, n.w || 0);
+    const headerH = style.headTop + (stereo ? style.stereoH : 0) + style.nameH + style.headBot;
+    const compH = (k) => (k ? k * style.lineH + style.compPad * 2 : style.emptyComp);
     let h = headerH;
     let attrY = 0, methY = 0, attrH = 0, methH = 0;
     if (show) {
@@ -40,7 +53,7 @@
       // enum'larda metot bölmesi boşsa gösterme
       if (!(isEnum && !meths.length)) { methY = h; methH = compH(meths.length); h += methH; }
     }
-    const val = { w: width, h: Math.round(h), contentW, headerH, stereo, attrs, meths, attrY, attrH, methY, methH, show, isEnum };
+    const val = { style, w: width, h: Math.round(h), contentW, headerH, stereo, attrs, meths, attrY, attrH, methY, methH, show, isEnum };
     layoutCache.set(n, { key, val });
     return val;
   }
@@ -522,5 +535,5 @@
     }
   }
 
-  App.Geo = { BASE_FS, fontScale, unscaled, fitText, fitsText, setFontSize, CL, FLOW_FONT, FLOW_LINE, classLayout, nodeSize, bounds, center, unionBounds, flowTextLines, requiredHeight, textWidthFor, anchor, autoSides, nearestSide, sideFacing, computeEdges, hitNode, contentBounds, polyLength, pointAt, midPoint, roundedPath, projectOnPoly, bendInsertIndex, SIDES, DIR, sideSpreads };
+  App.Geo = { BASE_FS, fontScale, unscaled, fitText, fitsText, setFontSize, CL, PRESENTATION, SLIDE_CL, FLOW_FONT, FLOW_LINE, classLayout, nodeSize, bounds, center, unionBounds, flowTextLines, requiredHeight, textWidthFor, anchor, autoSides, nearestSide, sideFacing, computeEdges, hitNode, contentBounds, polyLength, pointAt, midPoint, roundedPath, projectOnPoly, bendInsertIndex, SIDES, DIR, sideSpreads };
 })(typeof window !== 'undefined' ? window : globalThis);

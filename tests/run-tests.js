@@ -57,6 +57,27 @@ test('sunum: üyeler bağımsız gizlenir, asıl kart ve görünüm değişmez',
   assert.deepStrictEqual(plain(tab), original);
 });
 
+test('sunum: simgesiz ve büyük başlıklar yalnızca sunum kopyasında çizilir', () => {
+  const tab = App.Model.newTab('Slides');
+  const card = App.Model.createNode('class', 0, 0, {
+    name: 'Öğrenci', stereotype: 'ScriptableObject', fs: 16, w: 410, methods: '+ Oku() : bool',
+  });
+  tab.nodes.push(card);
+  const render = t => App.Render.renderTab(t, App.Theme.themes.dark).nodes;
+  const editor = render(tab);
+  assert(editor.includes('translate(-10 -10)') && editor.includes('font-size="14"'));
+  for (const compact of [false, true]) {
+    const view = App.Presentation.project(tab, { compact, methods: true });
+    const svg = render(view);
+    assert(!svg.includes('translate(-10 -10)'));
+    assert(/font-size="20"[^>]*text-anchor="middle"[^>]*>Öğrenci</.test(svg));
+    assert(svg.includes('font-size="14"') && svg.includes('Oku()'));
+    const b = App.Geo.bounds(view.nodes[0]);
+    assert(b.w >= App.U.measure('Öğrenci', App.Geo.SLIDE_CL.nameFont(false)) * 16 / 13);
+  }
+  assert.strictEqual(render(tab), editor);
+});
+
 test('sunum: seçim ve not filtresi açıkta bağlantı bırakmaz', () => {
   const tab = App.Model.newTab('Subset');
   const a = App.Model.createNode('class', 0, 0, { showMembers: false, methods: '+ Secret()' });

@@ -32,7 +32,8 @@
   }
 
   function renderClass(n, T) {
-    const L = Geo.classLayout(n), CL = Geo.CL;
+    const L = Geo.classLayout(n), CL = L.style;
+    const slide = n[Geo.PRESENTATION];
     const x = n.x, y = n.y, w = L.w, h = L.h, r = 10;
     const hue = UML.nodeColor(n) || T.accent;
     const header = U.mix(T.node, hue, T.dark ? .16 : .10);
@@ -49,17 +50,18 @@
     s += `<rect ${box} y="${f(y)}" fill="none" stroke="${outline}" stroke-width="1.3"/>`;
 
     // Geometriye dokunmadan, simgeyi yalnızca başlıkla birlikte sığarsa çiz.
-    const titleW = Math.max(U.measure(n.name || ' ', CL.nameFont(n.abstract)), U.measure(L.stereo, U.font(11)));
+    const titleW = slide ? 0 : Math.max(U.measure(n.name || ' ', CL.nameFont(n.abstract)), U.measure(L.stereo, U.font(11)));
     const size = L.stereo ? 28 : 22;
-    let tx = x + CL.padX;
-    if (w - 2 * CL.padX - titleW >= size + 9) {
+    let tx = slide ? x + w / 2 : x + CL.padX;
+    if (!slide && w - 2 * CL.padX - titleW >= size + 9) {
       const cy = y + L.headerH / 2;
       s += `<rect x="${f(tx)}" y="${f(cy - size / 2)}" width="${size}" height="${size}" rx="7" fill="${U.mix(header, hue, T.dark ? .30 : .20)}"/>`;
       s += `<g transform="translate(${f(tx + size / 2)} ${f(cy)}) scale(${size === 28 ? .9 : .75}) translate(-10 -10)" fill="none" stroke="${ink}" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">${classGlyph(n)}</g>`;
       tx += size + 9;
     }
-    if (L.stereo) s += text(tx, y + CL.headTop + 10, L.stereo, { size: 11, fill: ink });
-    s += text(tx, y + L.headerH - CL.headBot - 5, n.name || ' ', { size: 14, bold: true, italic: !!n.abstract, fill: T.text });
+    const anchor = slide ? 'middle' : 'start';
+    if (L.stereo) s += text(tx, y + CL.headTop + CL.stereoSize - 1, L.stereo, { anchor, size: CL.stereoSize, fill: ink });
+    s += text(tx, y + L.headerH - CL.headBot - 5, n.name || ' ', { anchor, size: CL.nameSize, bold: true, italic: !!n.abstract, fill: T.text });
 
     if (L.show) {
       const divider = (dy, inset) => `<path d="M${f(x + inset)} ${f(y + dy)}h${f(w - 2 * inset)}" stroke="${rule}"/>`;
@@ -77,10 +79,10 @@
         const colon = UML.topIndexOf(m.text, ':');
         if (colon < 0) inner += esc(m.text);
         else inner += esc(m.text.slice(0, colon)) + `<tspan fill="${T.textDim}">${esc(m.text.slice(colon))}</tspan>`;
-        s += text(left, by, inner, { raw: true, size: 12, mono: true, fill: T.text, underline: m.static, italic: m.abstract });
+        s += text(left, by, inner, { raw: true, size: CL.memberSize, mono: true, fill: T.text, underline: m.static, italic: m.abstract });
       };
-      L.attrs.forEach((m, i) => member(m, y + L.attrY + CL.compPad + i * CL.lineH + 13));
-      L.meths.forEach((m, i) => member(m, y + L.methY + CL.compPad + i * CL.lineH + 13));
+      L.attrs.forEach((m, i) => member(m, y + L.attrY + CL.compPad + i * CL.lineH + CL.memberSize + 1));
+      L.meths.forEach((m, i) => member(m, y + L.methY + CL.compPad + i * CL.lineH + CL.memberSize + 1));
     }
     return s + '</g>';
   }
