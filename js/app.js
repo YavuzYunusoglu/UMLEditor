@@ -489,6 +489,9 @@
     $('btnPresent').addEventListener('click', App.Presentation.open);
     UI.dropdown($('btnExport'), () => [
       { label: $t('Sunum ve PDF'), icon: 'present', shortcut: 'Ctrl+P', action: App.Presentation.open },
+      ...(App.Dialogue.reg(Store.doc).characters.length ? [
+        { label: $t('Karakter kartları…'), icon: 'users', action: () => App.CharacterExport.open() },
+      ] : []),
       { sep: true },
       ...(Store.doc.tabs.some(App.Dialogue.isDialogueTab) ? [
         { header: $t('Oyun diyaloğu') },
@@ -862,6 +865,7 @@
       act($t('Yeni sekme'), 'plus', () => Actions.addTab()),
       act($t('Yeni diyalog sekmesi'), 'chat', () => Actions.addDialogueTab()),
       act($t('Karakter sayfası'), 'users', () => App.CharactersUI.open()),
+      act($t('Karakter kartlarını dışa aktar'), 'download', () => App.CharacterExport.open()),
       act($t('Sunum ve PDF'), 'present', App.Presentation.open, 'Ctrl+P'),
       act($t('PNG olarak dışa aktar'), 'image', () => Actions.exportImageDialog('png')),
       act($t('SVG olarak dışa aktar'), 'image', () => Actions.exportImageDialog('svg')),
@@ -945,7 +949,10 @@
         if (n.type !== 'dlgCard') items.push({ label: $t('Buradan oynat'), icon: 'play', action: () => App.DialogueUI.playtest(n.id) });
         if (n.type === 'dlgLine') items.push({ label: $t('Konuşmacı'), submenu: App.Dialogue.reg(Store.doc).characters.map((c) => ({ label: c.name, checked: n.speaker === c.id, action: () => Store.mutate(() => { n.speaker = c.id; }) })).concat([{ label: $t('(konuşmacı yok)'), checked: !n.speaker, action: () => Store.mutate(() => { n.speaker = ''; }) }]) });
         if (n.type === 'dlgChoice') items.push({ label: $t('Seçenek ekle'), icon: 'plus', action: () => App.DialogueUI.addOption(n) });
-        if (n.type === 'dlgCard') items.push({ label: $t('Karakteri düzenle'), icon: 'users', action: () => App.CharactersUI.open(n.charId) });
+        if (n.type === 'dlgCard') {
+          items.push({ label: $t('Karakteri düzenle'), icon: 'users', action: () => App.CharactersUI.open(n.charId) });
+          if (App.Dialogue.character(Store.doc, n.charId)) items.push({ label: $t('Kartı dışa aktar'), icon: 'download', action: () => App.CharacterExport.open(n.charId, n) });
+        }
       }
       if (sel.length === 1 && App.UML.FLOW_TYPES.includes(n.type)) {
         items.push({ sep: true }, { label: $t('Şekli değiştir'), submenu: App.UML.FLOW_TYPES.map((t) => ({ label: App.UML.SHAPES[t].label, checked: n.type === t, action: () => Store.mutate(() => { n.type = t; if (t === 'connector') n.w = n.h = 40; }) })) });

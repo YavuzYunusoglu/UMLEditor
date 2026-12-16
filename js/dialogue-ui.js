@@ -364,7 +364,8 @@
           h('div', { class: 'p-row wrap' },
             checkbox($t('Açıklamayı göster'), n.showDesc !== false, (v) => { n.showDesc = v; }),
             checkbox($t('Özellikleri göster'), n.showProps !== false, (v) => { n.showProps = v; })),
-          h('div', { class: 'p-row wrap' }, btn($t('Karakteri düzenle'), () => App.CharactersUI.open(n.charId), { icon: 'users', primary: true })),
+          h('div', { class: 'p-row wrap' }, btn($t('Karakteri düzenle'), () => App.CharactersUI.open(n.charId), { icon: 'users', primary: true }),
+            D.character(Store.doc, n.charId) ? btn($t('Kartı dışa aktar'), () => App.CharacterExport.open(n.charId, n), { icon: 'download' }) : null),
           h('div', { class: 'p-hint' }, $t('Kart, karakter sayfasındaki bilgileri gösterir; oyun JSON\'una girmez. Karttan boşluğa sürüklerseniz bu karakterin konuştuğu yeni bir replik oluşur.')),
           K.fontField([n])));
         out.push(nodeActions());

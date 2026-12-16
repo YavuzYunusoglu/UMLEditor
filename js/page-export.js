@@ -43,8 +43,10 @@
       svg.prepend(rect);
     }
     // Farklı platformlarda yazı tipi değişse de satırlar kart genişliğini korur.
-    const texts = svg.querySelectorAll('text');
-    source.querySelectorAll('text').forEach((node, i) => {
+    const texts = svg.querySelectorAll('text, tspan[x]');
+    source.querySelectorAll('text, tspan[x]').forEach((node, i) => {
+      // Markdown her parçanın x konumunu ayrıca verir. Uzunluğunu da ayrı ölç.
+      if (node.querySelector('tspan[x]')) return;
       const length = node.getComputedTextLength();
       if (length > 0) {
         texts[i].setAttribute('textLength', length);
@@ -120,5 +122,16 @@
     U.download(name + '.' + format, file);
   }
 
-  global.App.PageExport = { save, pageBox, dimensions };
+  function cardPDF(out, title) {
+    const host = U.h('div', { html: out.svg, style: { position: 'fixed', visibility: 'hidden', pointerEvents: 'none' } });
+    document.body.append(host);
+    try {
+      const w = out.w * 25.4 / 96, h = out.h * 25.4 / 96;
+      return vectorPDF(snapshot(host.firstElementChild, w, h), w, h, title);
+    } finally {
+      host.remove();
+    }
+  }
+
+  global.App.PageExport = { save, pageBox, dimensions, cardPDF };
 })(typeof window !== 'undefined' ? window : globalThis);

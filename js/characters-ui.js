@@ -126,6 +126,9 @@
       h('div', { class: 'cp-title' }, $t('Karakterler'), h('em', null, String(list.length))),
       search,
       h('div', { class: 'spacer' }),
+      list.length ? h('button', { class: 'btn small cp-export', title: $t('Karakter kartlarını dışa aktar'),
+        'aria-label': $t('Karakter kartlarını dışa aktar'), onclick: () => App.CharacterExport.open(selId) },
+        UI.iconEl('download', 15), h('span', null, $t('Dışa Aktar'))) : null,
       h('button', { class: 'btn small primary', onclick: create, html: icon('plus', 15) + `<span>${U.esc($t('Yeni karakter'))}</span>` }));
 
     const listEl = h('div', { class: 'cp-list' });
@@ -291,5 +294,5 @@
       ].map(([a, w, b]) => '<code>' + U.esc(a + w + b) + '</code>').join(' \u00B7 ') }));
   }
 
-  App.CharactersUI = { open, close, render, addToScene, get isOpen() { return isOpen; } };
+  App.CharactersUI = { open, close, render, addToScene, get isOpen() { return isOpen; }, get selectedId() { return isOpen ? selId : null; } };
 })(window);

@@ -10,7 +10,7 @@ const ctx = { console, globalThis: null, TextEncoder };
 ctx.globalThis = ctx;
 vm.createContext(ctx);
 // Testler varsayılan dil (İngilizce) ile çalışır: vm bağlamında navigator yok
-for (const f of ['i18n.js', 'util.js', 'markdown.js', 'theme.js', 'uml.js', 'model.js', 'geometry.js', 'dialogue.js', 'render.js', 'layout.js', 'templates.js', 'csharp.js', 'mermaid.js', 'zip.js', 'page-export.js', 'presentation.js']) {
+for (const f of ['i18n.js', 'util.js', 'markdown.js', 'theme.js', 'uml.js', 'model.js', 'geometry.js', 'dialogue.js', 'render.js', 'layout.js', 'templates.js', 'csharp.js', 'mermaid.js', 'zip.js', 'io.js', 'page-export.js', 'presentation.js', 'character-export.js']) {
   vm.runInContext(fs.readFileSync(path.join(root, f), 'utf8'), ctx, { filename: f });
 }
 const App = ctx.App;
@@ -824,6 +824,47 @@ test('Karakter kaydı: ayrıntılar temizlenir, geçersiz portre atılır', () =
   assert.deepStrictEqual(plain(c.props), [{ key: 'k', value: '1' }]);
   assert.strictEqual(c.portrait, undefined);
   assert.ok(DL.cleanCharacter({ id: 'b', portrait: 'data:image/jpeg;base64,AAAA' }).portrait);
+});
+
+test('Karakter kartı: ayrı belge yalnızca seçilen kişiyi ve tüm kart bilgilerini taşır', () => {
+  const doc = dialogueDoc('dlgShop');
+  const c = DL.reg(doc).characters[0];
+  Object.assign(c, { name: 'Güneş', role: 'Gezgin', portrait: 'data:image/jpeg;base64,AAAA',
+    desc: '**İz** sürer.', props: [{ key: 'Şehir', value: 'İzmir' }] });
+  const before = JSON.stringify(doc);
+  const out = App.Model.normalize(plain(App.CharacterExport.cardDocument([c])));
+  assert.deepStrictEqual(plain(out.dialogue.characters), [plain(c)]);
+  assert.strictEqual(out.dialogue.variables.length, 0);
+  assert.strictEqual(out.tabs.length, 1);
+  assert.strictEqual(out.tabs[0].nodes.length, 1);
+  assert.strictEqual(out.tabs[0].nodes[0].type, 'dlgCard');
+  assert.strictEqual(out.tabs[0].nodes[0].charId, c.id);
+  assert.strictEqual(out.tabs[0].edges.length, 0);
+  assert.strictEqual(JSON.stringify(doc), before);
+});
+
+test('Karakter kartı: sahneden bağımsız görselde açıklama ve özellikler gizlenebilir', () => {
+  const doc = dialogueDoc('dlgShop');
+  const c = DL.reg(doc).characters[0];
+  Object.assign(c, { name: 'Ada <A>', desc: 'Gizli geçmiş', props: [{ key: 'Yaş', value: 'Yirmi' }] });
+  const before = JSON.stringify(doc);
+  for (const desc of [true, false]) for (const props of [true, false]) {
+    const { svg } = App.CharacterExport.picture(c, { theme: 'dark', transparent: true, desc, props });
+    assert(svg.includes('Ada &lt;A&gt;'));
+    assert.strictEqual(svg.includes('Gizli geçmiş'), desc);
+    assert.strictEqual(svg.includes('Yirmi'), props);
+    assert.strictEqual((svg.match(/class="node"/g) || []).length, 1);
+  }
+  assert.strictEqual(JSON.stringify(doc), before);
+});
+
+test('Karakter kartları: aynı adlar ZIP içinde benzersiz dosyalara yazılır', () => {
+  const cards = [{ id: 'a', name: 'Bir/İki' }, { id: 'A', name: 'Bir/İki' }];
+  const names = cards.map((c, i) => App.CharacterExport.fileName(c, 'svg', i));
+  assert(names.every(name => !name.includes('/') && name.endsWith('.svg')));
+  assert.notStrictEqual(names[0].toLowerCase(), names[1].toLowerCase());
+  const out = App.CharacterExport.cardDocument(cards);
+  assert.deepStrictEqual(plain(out.tabs[0].nodes.map(n => n.charId)), ['a', 'A']);
 });
 
 test('Diyalog: karakter özellikleri koşullarda ve metinde değişken olarak', () => {

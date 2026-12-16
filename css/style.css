@@ -879,6 +879,23 @@ body.chars-open .chars-page { display: flex; }
 .cp-line-tab { flex: none; font-size: 11.5px; color: var(--text3); }
 .cp-actions { display: flex; align-items: center; gap: 12px; padding-top: 14px; border-top: 1px solid var(--border); flex-wrap: wrap; }
 .cp-actions .p-hint { flex: 1 1 260px; }
+.card-export .export-grid { grid-template-columns: minmax(0, 1fr) 260px; align-items: stretch; }
+.card-export .export-preview { min-height: 320px; height: auto; padding: 16px; }
+.card-export .export-preview svg { width: 100%; max-height: min(54vh, 480px); }
+.card-export .export-opts { min-width: 0; }
+.card-export .p-field { flex: none; gap: 6px; }
+.card-export .card-visual:not([hidden]) { display: grid; gap: 12px; }
+.card-export .p-check { gap: 9px; min-height: 24px; }
+.card-export .p-hint { color: var(--text2); }
+.card-export .seg-btn { min-height: 32px; }
+.card-export .modal-foot .primary:disabled { opacity: .6; cursor: progress; }
+@media (max-width: 720px) {
+  .card-export .export-grid { grid-template-columns: minmax(0, 1fr); }
+  .card-export .export-preview { min-height: 0; height: 21vh; padding: 8px; }
+  .card-export .export-preview svg { max-height: 100%; }
+  .card-export .export-opts, .card-export .card-visual:not([hidden]) { gap: 9px; }
+  .card-export .modal-foot > div { display: none; }
+}
 
 @media (max-width: 860px) {
   .cp-body { grid-template-columns: 1fr; grid-template-rows: auto 1fr; }
@@ -895,6 +912,9 @@ body.chars-open .chars-page { display: flex; }
   .chars-btn span { display: none; }
   .cp-top { flex-direction: column; }
   .cp-head .btn span { display: none; }
+  .cp-head .cp-export .ico-wrap { display: inline-flex; }
+  .cp-head { gap: 6px; padding: 9px; }
+  .cp-head .btn.small { padding: 0 7px; min-height: 34px; }
 }
 
 /* ============ Sunum ve PDF ============ */

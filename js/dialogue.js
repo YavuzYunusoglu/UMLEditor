@@ -458,7 +458,7 @@
   function layout(n) {
     const ch = n.type === 'dlgCard' ? character(docOf(), n.charId) : null;
     const key = [n.type, n.w, n.text, n.cond, n.actions, n.audio, n.tags, n.target, n.dlgId, n.options ? JSON.stringify(n.options) : '',
-      n.charId, n.showDesc, n.showProps, ch ? JSON.stringify([ch.name, ch.role, ch.desc, ch.props, !!ch.portrait]) : ''].join('\u0001');
+      n.charId, n.showDesc, n.showProps, n.wrapKeys, ch ? JSON.stringify([ch.name, ch.role, ch.desc, ch.props, !!ch.portrait]) : ''].join('\u0001');
     const c = layoutCache.get(n);
     if (c && c.key === key) return c.val;
     const w = Math.max(MIN_W, Math.round(+n.w || App.UML.SHAPES[n.type].w));
@@ -514,8 +514,10 @@
           y += 8;
           for (const p of props) {
             const v = Md().layout(String(p.value || '').trim() || '-', { size: 12.5, lh: CARD_LH, width: inner - kw - 10, inline: true });
-            const hh = Math.max(CARD_LH, v.h) + 7;
-            rows.push({ y, h: hh, key: String(p.key || ''), v });
+            const key = String(p.key || '');
+            const keys = n.wrapKeys ? U.wrapText(key, F_KEY, kw) : [ellipsize(key, F_KEY, kw)];
+            const hh = Math.max(CARD_LH * keys.length, v.h) + 7;
+            rows.push({ y, h: hh, keys, v });
             y += hh;
           }
         }
@@ -695,7 +697,7 @@
       const sy = y + L.rows[0].y - 4;
       s += `<line x1="${f(x + PADX)}" y1="${f(sy)}" x2="${f(x + w - PADX)}" y2="${f(sy)}" stroke="${c.stroke}" stroke-opacity="0.35" stroke-width="1"/>`;
       for (const r of L.rows) {
-        s += tx(x + PADX, y + r.y + 12.5, ellipsize(r.key, F_KEY, L.kw), { size: 12, bold: true, fill: T.textDim });
+        r.keys.forEach((key, i) => { s += tx(x + PADX, y + r.y + 12.5 + i * CARD_LH, key, { size: 12, bold: true, fill: T.textDim }); });
         s += Md().render(r.v, x + PADX + L.kw + 10, y + r.y, { fill: T.text, dim: T.textDim, code: c.stroke });
       }
     }

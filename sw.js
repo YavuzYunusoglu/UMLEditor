@@ -1,12 +1,12 @@
 /* UML Studio service worker: önce ağ, ağ yoksa önbellek.
    Böylece yeni sürüm yayınlandığında hemen gelir, internet yokken de uygulama açılır. */
-const CACHE = 'umlstudio-v12';
+const CACHE = 'umlstudio-v13';
 const SHELL = [
   './', 'index.html', 'privacy.html', 'terms.html', 'manifest.webmanifest', 'css/style.css',
   'js/config.js', 'js/i18n.js', 'js/util.js', 'js/markdown.js', 'js/theme.js', 'js/uml.js', 'js/model.js', 'js/geometry.js', 'js/dialogue.js', 'js/render.js', 'js/layout.js',
   'js/templates.js', 'js/csharp.js', 'js/mermaid.js', 'js/zip.js', 'js/ui.js', 'js/io.js', 'js/editor.js', 'js/panel.js', 'js/dialogue-ui.js', 'js/characters-ui.js', 'js/drive.js', 'js/presentation.js', 'js/app.js',
   'fonts/inter-latin.woff2', 'fonts/inter-latin-ext.woff2',
-  'js/page-export.js', 'vendor/pdf/pdfkit.js', 'vendor/pdf/svg-to-pdfkit.js', 'vendor/pdf/fonts.js',
+  'js/page-export.js', 'js/character-export.js', 'vendor/pdf/pdfkit.js', 'vendor/pdf/svg-to-pdfkit.js', 'vendor/pdf/fonts.js',
   'icons/logo.svg', 'icons/maskable-512.png', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png',
 ];
 
