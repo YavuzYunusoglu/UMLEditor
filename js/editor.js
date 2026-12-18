@@ -214,6 +214,15 @@
     if (isTouch !== touchMode) { touchMode = isTouch; wrap.classList.toggle('touch', isTouch); }
     if (isTouch) lastMouse = null;
     if (pointers.size >= 2) { capture(e); if (pointers.size === 2) startPinch(); return; }
+    if (App.Share && App.Share.readOnly) {
+      if (e.button === 0 || e.button === 1 || e.button === 2) {
+        e.preventDefault();
+        st = { mode: 'pan', lx: e.clientX, ly: e.clientY };
+        wrap.classList.add('panning');
+        capture(e);
+      }
+      return;
+    }
     if (inl) commitInline();
     App.UI.closeMenus();
     const ae = document.activeElement;
@@ -675,7 +684,7 @@
   }
 
   function onDblClick(e) {
-    if (App.UI.topModal()) return;
+    if (App.UI.topModal() || (App.Share && App.Share.readOnly)) return;
     const p = toWorld(e.clientX, e.clientY);
     const nodeEl = e.target.closest('[data-node]');
     const edgeEl = e.target.closest('[data-edge]');
@@ -732,6 +741,7 @@
   }
 
   function openContextMenu(target, cx, cy, p) {
+    if (App.Share && App.Share.readOnly) return;
     const nodeEl = target && target.closest && target.closest('[data-node]');
     const edgeEl = target && target.closest && target.closest('[data-edge]');
     let kind = 'canvas';
@@ -1123,11 +1133,13 @@
 
     // paletten sürükle-bırak ve dosya bırakma
     wrap.addEventListener('dragover', (e) => {
+      if (App.Share && App.Share.readOnly) return;
       const types = Array.from(e.dataTransfer.types || []);
       if (types.includes('application/x-umlstudio') || types.includes('Files')) { e.preventDefault(); e.dataTransfer.dropEffect = 'copy'; wrap.classList.add('drop'); }
     });
     wrap.addEventListener('dragleave', (e) => { if (e.target === wrap || !wrap.contains(e.relatedTarget)) wrap.classList.remove('drop'); });
     wrap.addEventListener('drop', (e) => {
+      if (App.Share && App.Share.readOnly) { e.preventDefault(); return; }
       wrap.classList.remove('drop');
       const id = e.dataTransfer.getData('application/x-umlstudio');
       if (id) {

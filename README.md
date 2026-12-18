@@ -187,6 +187,12 @@ After the [one-time setup](#setting-up-google-drive-one-time-5-minutes), the **D
 
 Google access tokens last about an hour. With **Drive → Remember me** on (the default), the app remembers your account on this device and renews the sign-in by itself on your next click shortly before it expires: a Google window flashes open and closes without asking you to pick an account or grant access again. If you have signed out of Google, the window asks you to sign in. If renewal is not possible (for example you closed the window), the indicator shows *Sign-in required* and one click reconnects you. With *Remember me* off, the sign-in is forgotten when the browser closes and is not renewed automatically.
 
+### Read-only sharing links
+
+Open the published website and click **Share** in the top bar to compress the current document snapshot into a link and copy it to the clipboard. Recipients can switch tabs, zoom and pan, but cannot edit. Later changes do not update links you already copied.
+
+The link contains the whole document, including closed tabs and character/dialogue data. Anyone with the link can view it, so do not share private content this way. The document is not uploaded to a UML Studio server; when you send the link, its embedded document data goes with it. Large embedded images may make a link too long to create.
+
 ### 9. Tablet and phone
 
 <p align="center">
@@ -402,6 +408,7 @@ The Google Cloud project, the Drive API and GitHub Pages are free; no billing ac
 See the full [Privacy Policy](privacy.html) and [Terms of Service](terms.html). Both are also linked from the app's status bar.
 
 - There is **no backend, analytics or tracking**. The app is a set of static files.
+- **Sharing links** embed a document snapshot in the link. The document is not uploaded to the app's server; people with the link can view its contents.
 - Your work is autosaved in your **browser's local storage** on each device.
 - Drive sync talks directly from your browser to Google, using the **`drive.file`** scope. With this scope, the app can only see files that it created itself; it cannot read anything else in your Drive. Files are stored in a **UML Studio** folder.
 - Whoever publishes the app (the repository owner) cannot see users' files; no data passes through them.
@@ -432,6 +439,7 @@ js/csharp.js            C# code generator and C# parser
 js/mermaid.js           Mermaid import/export, PlantUML export
 js/zip.js               Dependency-free ZIP writer
 js/io.js                File save/open, image export
+js/share.js             Read-only sharing links
 js/ui.js, panel.js      Menus, dialogs, properties panel
 js/editor.js            Canvas interaction (mouse, touch, pinch, keyboard)
 js/drive.js             Google Drive sync

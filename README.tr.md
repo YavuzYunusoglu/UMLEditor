@@ -187,6 +187,12 @@ Dışa aktarılmış bir PNG örneği (açık tema):
 
 Google erişim anahtarı yaklaşık bir saat geçerlidir. **Drive → Beni hatırla** açıkken (varsayılan) uygulama hesabınızı bu cihazda hatırlar ve süre dolmak üzereyken bir sonraki tıklamanızda oturumu kendiliğinden yeniler: bir Google penceresi bir an açılıp kapanır, hesap seçmeniz ya da izin vermeniz gerekmez. Google hesabınızdan çıkış yaptıysanız pencerede giriş yapmanız istenir. Yenileme yapılamazsa (ör. pencereyi kapattıysanız) gösterge *Giriş gerekli* yazar; tek tıkla yeniden bağlanırsınız. *Beni hatırla* kapalıyken oturum tarayıcı kapanınca unutulur ve kendiliğinden yenilenmez.
 
+### Salt okunur paylaşım bağlantısı
+
+Yayımlanmış siteyi açıp üst çubuktaki **Paylaş** düğmesine basın. Uygulama belgenin o anki kopyasını sıkıştırıp bağlantı olarak panoya kopyalar. Bağlantıyı açan kişi sekmeler arasında gezebilir, diyagramı yakınlaştırıp taşıyabilir; içeriği düzenleyemez. Sonraki düzenlemeler daha önce kopyalanmış bağlantıyı değiştirmez.
+
+Bağlantı belgenin tamamını içerir; kapalı sekmeler ve karakter/diyalog verileri de buna dahildir. Linke sahip olan herkes görüntüleyebilir, bu nedenle özel içerik için paylaşmayın. Veri bir UML Studio sunucusuna yüklenmez; bağlantıyı alan kişiye gönderdiğinizde belge içeriği de bağlantıyla birlikte paylaşılmış olur. Büyük gömülü görseller bağlantının oluşturulmasını engelleyebilir.
+
 ### 9. Tablet ve telefon
 
 <p align="center">
@@ -402,6 +408,7 @@ Google Cloud projesi, Drive API ve GitHub Pages ücretsizdir; faturalandırma he
 Tam metinler: [Gizlilik Politikası](privacy.html) ve [Kullanım Koşulları](terms.html) (İngilizce). İkisi de uygulamanın alt durum çubuğundan açılabilir.
 
 - **Sunucu, analiz ya da takip yoktur.** Uygulama yalnızca statik dosyalardan oluşur.
+- **Paylaşım bağlantıları** belge anlık görüntüsünü bağlantının içine koyar. Belge uygulamanın sunucusuna yüklenmez; bağlantıyı alan kişiler içeriği görüntüleyebilir.
 - Çalışmalarınız her cihazda **tarayıcının yerel depolamasına** otomatik kaydedilir.
 - Drive senkronu tarayıcınızdan doğrudan Google'a bağlanır ve **`drive.file`** iznini kullanır. Bu izinle uygulama yalnızca kendi oluşturduğu dosyaları görebilir; Drive'ınızdaki başka hiçbir şeyi okuyamaz. Dosyalar **UML Studio** klasöründe saklanır.
 - Uygulamayı yayınlayan kişi (depo sahibi) kullanıcıların dosyalarını göremez; veriler onun üzerinden geçmez.
@@ -432,6 +439,7 @@ js/csharp.js            C# kod üretici ve C# ayrıştırıcı
 js/mermaid.js           Mermaid içe/dışa aktarma, PlantUML dışa aktarma
 js/zip.js               Bağımlılıksız ZIP yazıcı
 js/io.js                Dosya kaydet/aç, görsel dışa aktarma
+js/share.js             Salt okunur paylaşım bağlantıları
 js/ui.js, panel.js      Menüler, pencereler, özellikler paneli
 js/editor.js            Tuval etkileşimi (fare, dokunma, iki parmak, klavye)
 js/drive.js             Google Drive senkronu

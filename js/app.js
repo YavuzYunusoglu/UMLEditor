@@ -462,6 +462,7 @@
     const $ = (id) => document.getElementById(id);
     UI.dropdown($('btnFile'), () => [
       { label: $t('Yeni belge'), icon: 'file', action: Actions.newDoc },
+      { label: $t('Salt okunur paylaşım bağlantısı oluştur'), icon: 'copy', action: App.Share.share },
       { sep: true },
       { header: 'Google Drive' },
       { label: $t('Drive\'dan aç…'), icon: 'cloudDown', action: () => App.Drive.openDialog() },
@@ -487,6 +488,7 @@
     ]);
     $('btnPresent').prepend(UI.iconEl('present', 17));
     $('btnPresent').addEventListener('click', App.Presentation.open);
+    $('btnShare').addEventListener('click', App.Share.share);
     UI.dropdown($('btnExport'), () => [
       { label: $t('Sunum ve PDF'), icon: 'present', shortcut: 'Ctrl+P', action: App.Presentation.open },
       ...(App.Dialogue.reg(Store.doc).characters.length ? [
@@ -756,11 +758,12 @@
     el.addEventListener('pointerdown', (e) => {
       if (e.target.closest('.tab-close, .tab-input')) return;
       if (e.button === 0) Store.setActiveTab(id);
-      if (e.button === 1) { e.preventDefault(); Actions.closeTab(id); }
+      if (e.button === 1) { e.preventDefault(); if (!App.Share.readOnly) Actions.closeTab(id); }
     });
-    el.addEventListener('dblclick', (e) => { if (!e.target.closest('.tab-close, .tab-input') && tabById(id)) renameTabInline(el, tabById(id)); });
+    el.addEventListener('dblclick', (e) => { if (!App.Share.readOnly && !e.target.closest('.tab-close, .tab-input') && tabById(id)) renameTabInline(el, tabById(id)); });
     el.addEventListener('contextmenu', (e) => {
       e.preventDefault();
+      if (App.Share.readOnly) return;
       const t = tabById(id);
       if (!t) return;
       UI.showMenu(e.clientX, e.clientY, [
@@ -774,7 +777,7 @@
         { label: $t('Sekmeyi sil'), icon: 'trash', action: () => Actions.deleteTab(id) },
       ]);
     });
-    UI.sortable(el, id, { kind: 'tab', axis: 'x', onMove: Actions.moveTabTo });
+    if (!App.Share.readOnly) UI.sortable(el, id, { kind: 'tab', axis: 'x', onMove: Actions.moveTabTo });
     return el;
   }
 
@@ -998,6 +1001,13 @@
     if (UI.topModal() || e.defaultPrevented || (e.key === 'Enter' && e.target instanceof HTMLButtonElement)) return;
     const mod = e.ctrlKey || e.metaKey;
     const k = e.key.length === 1 ? e.key.toLowerCase() : e.key;
+    if (App.Share.readOnly) {
+      if (e.shiftKey && e.code === 'Digit1') { e.preventDefault(); Editor.fitView(); }
+      else if (mod && k === '0') { e.preventDefault(); Editor.setZoom(1); }
+      else if (mod && (k === '=' || k === '+')) { e.preventDefault(); Editor.zoomAt(1.2); }
+      else if (mod && k === '-') { e.preventDefault(); Editor.zoomAt(1 / 1.2); }
+      return;
+    }
     if (mod && k === 's') {
       e.preventDefault();
       if (App.Drive.linked && !e.shiftKey) App.Drive.save(); else Actions.save(e.shiftKey);
@@ -1052,6 +1062,7 @@
 
   /* ======================= OTOMATİK KAYIT ======================= */
   const autosave = U.debounce(() => {
+    if (App.Share.readOnly) return;
     try { localStorage.setItem(AUTOSAVE_KEY, JSON.stringify({ doc: Store.doc, dirty: Store.dirty, t: Date.now() })); }
     catch (e) { console.warn('autosave failed', e); }
   }, 400);
@@ -1125,9 +1136,13 @@ public class Enemy : MonoBehaviour, IDamageable {
   }
 
   /* ======================= BAŞLAT ======================= */
-  function init() {
+  async function init() {
     document.documentElement.dataset.theme = App.Theme.name;
     I18n.applyDom(document);
+    let shared = { shared: false, doc: null };
+    try { shared = await App.Share.readLink(); }
+    catch (e) { UI.toast(e.message || $t('Paylaşım bağlantısı açılamadı.'), 'error'); }
+    if (shared.shared) App.Share.setReadOnly(true);
     Editor.init();
     App.Panel.init();
     buildToolbar();
@@ -1182,14 +1197,23 @@ public class Enemy : MonoBehaviour, IDamageable {
 
     // belgeyi yükle: otomatik kayıt > örnek
     let loaded = false;
-    try {
-      const raw = localStorage.getItem(AUTOSAVE_KEY);
-      if (raw) {
-        const saved = JSON.parse(raw);
-        Store.load(saved.doc, { dirty: !!saved.dirty });
+    if (shared.shared) {
+      try {
+        Store.load(shared.doc);
         loaded = true;
-      }
-    } catch (e) { console.warn('autosave read failed', e); }
+        requestAnimationFrame(() => { Editor.fitView(); Store.tab.view.fit = true; });
+      } catch (e) { UI.toast(e.message || $t('Paylaşılan belge okunamadı.'), 'error'); }
+    }
+    if (!shared.shared) {
+      try {
+        const raw = localStorage.getItem(AUTOSAVE_KEY);
+        if (raw) {
+          const saved = JSON.parse(raw);
+          Store.load(saved.doc, { dirty: !!saved.dirty });
+          loaded = true;
+        }
+      } catch (e) { console.warn('autosave read failed', e); }
+    }
     if (!loaded) {
       Store.load(sampleDoc());
       requestAnimationFrame(() => Editor.fitView());
@@ -1203,7 +1227,7 @@ public class Enemy : MonoBehaviour, IDamageable {
 
     // Drive: ilk belge yüklendikten sonra başlat (otomatik kayıttan gelen Drive bağlantısı korunur)
     Store.on('drive', updateDriveChip);
-    App.Drive.init();
+    if (!App.Share.readOnly) App.Drive.init();
     updateDriveChip();
 
     // çevrimdışı kullanım / ana ekrana ekleme (yalnızca http(s) üzerinde)
