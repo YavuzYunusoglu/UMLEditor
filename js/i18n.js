@@ -457,6 +457,16 @@
     'Paylaşım bağlantısı açılamadı.': 'Could not open the sharing link.',
     'Paylaşım bağlantısı oluşturulamadı.': 'Could not create the sharing link.',
     'Paylaşım bağlantısı için yayımlanmış site adresini açın.': 'Open the published website address to create a sharing link.',
+    'Kısa bağlantı servisi henüz yapılandırılmadı.': 'The short-link service has not been configured yet.',
+    'Bu kısa bağlantı bulunamadı veya süresi doldu.': 'This short link was not found or has expired.',
+    'Paylaşılan belge alınamadı.': 'Could not retrieve the shared document.',
+    'Kısa bağlantı oluşturulamadı.': 'Could not create a short link.',
+    'Kısa bağlantı servisi bu site adresini kabul etmiyor.': 'The short-link service does not allow this site address.',
+    'Kısa bağlantı servisi geçersiz yanıt verdi.': 'The short-link service returned an invalid response.',
+    'Kısa bağlantı için yayımlanmış site adresini açın.': 'Open the published site address to create a short link.',
+    'Paylaşılan belge açılamadı; bağlantı eksik veya değiştirilmiş olabilir.': 'Could not decrypt this snapshot; the link may be incomplete or altered.',
+    'Kısa servis kurulana kadar uzun bağlantı kopyalandı.': 'Copied the long link until the short-link service is set up.',
+    'Kısa paylaşım bağlantısı kopyalandı. Linke sahip olan herkes görüntüleyebilir.': 'Short sharing link copied. Anyone with it can view the document.',
 
     // ---- Şablonlar ----
     'Sinif': 'MyClass',

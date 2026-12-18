@@ -1,10 +1,11 @@
 'use strict';
-/* Anlık, salt okunur belge paylaşımı. Veriler bağlantının parçasıdır; sunucuya gönderilmez. */
+/* Salt okunur kısa bağlantılar: tarayıcıda sıkıştırıp şifrele, Worker KV'den kodla al. */
 (function (global) {
   const App = (global.App = global.App || {});
   const MAX_LINK_CHARS = 100_000;
   const MAX_DOC_BYTES = 5 * 1024 * 1024;
   const PREFIX = '#share=';
+  const SHORT_PREFIX = '#short=';
   let readOnly = false;
 
   function toBase64Url(bytes) {
@@ -29,7 +30,7 @@
     return new Uint8Array(await new Response(stream).arrayBuffer());
   }
 
-  async function decompress(bytes) {
+  async function decompressBytes(bytes) {
     if (!global.DecompressionStream) throw new Error(App.$t('Bu tarayıcı paylaşım bağlantısını açmayı desteklemiyor.'));
     const reader = new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip')).getReader();
     const parts = [];
@@ -65,10 +66,33 @@
   }
 
   async function readLink() {
+    if (global.location.hash.startsWith(SHORT_PREFIX)) {
+      const endpoint = ((global.UMLSTUDIO_CONFIG && global.UMLSTUDIO_CONFIG.shareApiUrl) || '').trim().replace(/\/$/, '');
+      if (!endpoint) throw new Error(App.$t('Kısa bağlantı servisi henüz yapılandırılmadı.'));
+      if (!/^https:$/.test(global.location.protocol) || /^(localhost|127\.0\.0\.1|\[::1\])$/i.test(global.location.hostname)) {
+        throw new Error(App.$t('Kısa bağlantı için yayımlanmış site adresini açın.'));
+      }
+      const match = global.location.hash.slice(SHORT_PREFIX.length).match(/^([a-z0-9-]{1,48})-([A-Za-z0-9_-]{12})\.([A-Za-z0-9_-]{43})\.([A-Za-z0-9_-]{16})$/);
+      if (!match) throw new Error(App.$t('Paylaşım bağlantısı geçersiz.'));
+      const [, slug, id, keyText, ivText] = match;
+      const response = await fetch(endpoint + '/api/resolve/' + id);
+      if (!response.ok) throw new Error(response.status === 404 ? App.$t('Bu kısa bağlantı bulunamadı veya süresi doldu.') : App.$t('Paylaşılan belge alınamadı.'));
+      const result = await response.json();
+      if (typeof result.payload !== 'string' || result.payload.length > 8 * 1024 * 1024) throw new Error(App.$t('Paylaşılan belge okunamadı.'));
+      const key = await crypto.subtle.importKey('raw', fromBase64Url(keyText), { name: 'AES-GCM' }, false, ['decrypt']);
+      let compressed;
+      try { compressed = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: fromBase64Url(ivText) }, key, fromBase64Url(result.payload)); }
+      catch (_) { throw new Error(App.$t('Paylaşılan belge açılamadı; bağlantı eksik veya değiştirilmiş olabilir.')); }
+      const json = await decompressBytes(new Uint8Array(compressed));
+      const doc = JSON.parse(json);
+      if (!doc || typeof doc !== 'object' || !Array.isArray(doc.tabs) || doc.tabs.length > 500) throw new Error(App.$t('Paylaşılan belge okunamadı.'));
+      readOnly = true;
+      return { shared: true, doc, slug };
+    }
     if (!global.location.hash.startsWith(PREFIX)) return { shared: false, doc: null };
     const payload = global.location.hash.slice(PREFIX.length);
     if (!payload || payload.length > MAX_LINK_CHARS) throw new Error(App.$t('Paylaşım bağlantısı geçersiz veya çok uzun.'));
-    const json = await decompress(fromBase64Url(payload));
+    const json = await decompressBytes(fromBase64Url(payload));
     const doc = JSON.parse(json);
     if (!doc || typeof doc !== 'object' || !Array.isArray(doc.tabs) || doc.tabs.length > 500) throw new Error(App.$t('Paylaşılan belge okunamadı.'));
     readOnly = true;
@@ -93,25 +117,61 @@
     App.I18n.applyDom(document);
   }
 
+  async function copyLink(link, message) {
+    try {
+      await navigator.clipboard.writeText(link);
+      App.UI.toast(message, 'ok');
+    } catch (_) {
+      const input = document.createElement('textarea');
+      input.className = 'input share-link-input';
+      input.readOnly = true;
+      input.value = link;
+      const body = document.createElement('div');
+      const note = document.createElement('p');
+      note.className = 'modal-text';
+      note.textContent = App.$t('Bağlantıya sahip olan herkes bu belgenin bir kopyasını görüntüleyebilir.');
+      body.append(note, input);
+      App.UI.modal({ title: App.$t('Salt okunur paylaşım bağlantısı'), body, buttons: [{ spacer: true }, { label: App.$t('Kapat') }], noFocus: true });
+      input.focus(); input.select();
+    }
+  }
+
   async function share() {
     try {
-      const link = await createLink();
-      try {
-        await navigator.clipboard.writeText(link);
-        App.UI.toast(App.$t('Bağlantı kopyalandı. Linke sahip olan herkes belgeyi görüntüleyebilir.'), 'ok');
-      } catch (_) {
-        const input = document.createElement('textarea');
-        input.className = 'input share-link-input';
-        input.readOnly = true;
-        input.value = link;
-        const body = document.createElement('div');
-        const note = document.createElement('p');
-        note.className = 'modal-text';
-        note.textContent = App.$t('Bağlantıya sahip olan herkes bu belgenin bir kopyasını görüntüleyebilir.');
-        body.append(note, input);
-        App.UI.modal({ title: App.$t('Salt okunur paylaşım bağlantısı'), body, buttons: [{ spacer: true }, { label: App.$t('Kapat') }], noFocus: true });
-        input.focus(); input.select();
+      const endpoint = ((global.UMLSTUDIO_CONFIG && global.UMLSTUDIO_CONFIG.shareApiUrl) || '').trim().replace(/\/$/, '');
+      if (!endpoint) {
+        const longLink = await createLink();
+        await copyLink(longLink, App.$t('Kısa servis kurulana kadar uzun bağlantı kopyalandı.'));
+        return;
       }
+      if (!/^https:$/.test(global.location.protocol) || /^(localhost|127\.0\.0\.1|\[::1\])$/i.test(global.location.hostname)) {
+        throw new Error(App.$t('Kısa bağlantı için yayımlanmış site adresini açın.'));
+      }
+      const json = JSON.stringify(App.Store.doc);
+      const encoded = new TextEncoder().encode(json);
+      if (encoded.length > MAX_DOC_BYTES) throw new Error(App.$t('Belge paylaşım bağlantısı için çok büyük.'));
+      const compressed = await compress(json);
+      const keyBytes = crypto.getRandomValues(new Uint8Array(32));
+      const ivBytes = crypto.getRandomValues(new Uint8Array(12));
+      const key = await crypto.subtle.importKey('raw', keyBytes, { name: 'AES-GCM' }, false, ['encrypt']);
+      const cipher = await crypto.subtle.encrypt({ name: 'AES-GCM', iv: ivBytes }, key, compressed);
+      const name = App.U.safeFileName(App.Store.doc.name || 'diagram', 'diagram')
+        .toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 32) || 'diagram';
+      const response = await fetch(endpoint + '/api/shorten', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ payload: toBase64Url(new Uint8Array(cipher)) }),
+      });
+      if (!response.ok) {
+        let message = App.$t('Kısa bağlantı oluşturulamadı.');
+        try { const err = await response.json(); if (err.error === 'origin') message = App.$t('Kısa bağlantı servisi bu site adresini kabul etmiyor.'); } catch (_) { /* genel hata */ }
+        throw new Error(message);
+      }
+      const result = await response.json();
+      if (!/^[A-Za-z0-9_-]{12}$/.test(result.id || '')) throw new Error(App.$t('Kısa bağlantı servisi geçersiz yanıt verdi.'));
+      const linkUrl = new URL(global.location.href);
+      linkUrl.search = '';
+      linkUrl.hash = SHORT_PREFIX + name + '-' + result.id + '.' + toBase64Url(keyBytes) + '.' + toBase64Url(ivBytes);
+      await copyLink(linkUrl.href, App.$t('Kısa paylaşım bağlantısı kopyalandı. Linke sahip olan herkes görüntüleyebilir.'));
     } catch (e) { App.UI.toast(e.message || App.$t('Paylaşım bağlantısı oluşturulamadı.'), 'error'); }
   }
 

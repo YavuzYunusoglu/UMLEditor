@@ -9,3 +9,5 @@ desktop.ini
 # Yerel denemeler
 node_modules/
 *.log
+shortener/wrangler.toml
+shortener/.wrangler/

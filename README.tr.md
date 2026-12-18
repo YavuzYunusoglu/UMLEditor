@@ -29,6 +29,7 @@ Tarayıcıda çalışan, ücretsiz ve çevrimdışı kullanılabilen bir **UML s
   - [Mevcut C# script'lerinizi içe aktarma](#6-mevcut-c-scriptlerinizi-içe-aktarma)
   - [Görsel ve metin olarak dışa aktarma](#7-görsel-ve-metin-olarak-dışa-aktarma)
   - [Google Drive senkronu](#8-google-drive-senkronu)
+  - [Salt okunur paylaşım bağlantısı](#salt-okunur-paylaşım-bağlantısı)
   - [Tablet ve telefon](#9-tablet-ve-telefon)
   - [Komut paleti ve klavye kısayolları](#10-komut-paleti-ve-klavye-kısayolları)
   - [Oyun diyalogları (anlatı tasarımı)](#11-oyun-diyalogları-anlatı-tasarımı)
@@ -189,9 +190,9 @@ Google erişim anahtarı yaklaşık bir saat geçerlidir. **Drive → Beni hatı
 
 ### Salt okunur paylaşım bağlantısı
 
-Yayımlanmış siteyi açıp üst çubuktaki **Paylaş** düğmesine basın. Uygulama belgenin o anki kopyasını sıkıştırıp bağlantı olarak panoya kopyalar. Bağlantıyı açan kişi sekmeler arasında gezebilir, diyagramı yakınlaştırıp taşıyabilir; içeriği düzenleyemez. Sonraki düzenlemeler daha önce kopyalanmış bağlantıyı değiştirmez.
+Bir kez [kısa bağlantı servisini kurduktan](shortener/README.md) sonra yayımlanmış siteyi açıp **Paylaş** düğmesine basın. Uygulama belgenin o anki kopyasını tarayıcıda sıkıştırıp şifreler, servise kaydeder ve `DosyaAdi-kod` biçiminde kısa bağlantıyı panoya kopyalar. Bağlantı açıldığında adres kısa kalır; kişi sekmeler arasında gezebilir, diyagramı yakınlaştırıp taşıyabilir ama düzenleyemez. Sonraki düzenlemeler önceki bağlantıyı değiştirmez.
 
-Bağlantı belgenin tamamını içerir; kapalı sekmeler ve karakter/diyalog verileri de buna dahildir. Linke sahip olan herkes görüntüleyebilir, bu nedenle özel içerik için paylaşmayın. Veri bir UML Studio sunucusuna yüklenmez; bağlantıyı alan kişiye gönderdiğinizde belge içeriği de bağlantıyla birlikte paylaşılmış olur. Büyük gömülü görseller bağlantının oluşturulmasını engelleyebilir.
+Kısa kod tek başına belgeyi açmaya yetmez; şifre çözme anahtarı kısa bağlantının parçasıdır. Linke sahip olan herkes belgeyi görüntüleyebilir. Şifrelenmiş kopya Cloudflare KV'de bir yıl saklanır; eski, uzun `#share=` bağlantıları da açılmaya devam eder.
 
 ### 9. Tablet ve telefon
 
@@ -407,8 +408,8 @@ Google Cloud projesi, Drive API ve GitHub Pages ücretsizdir; faturalandırma he
 
 Tam metinler: [Gizlilik Politikası](privacy.html) ve [Kullanım Koşulları](terms.html) (İngilizce). İkisi de uygulamanın alt durum çubuğundan açılabilir.
 
-- **Sunucu, analiz ya da takip yoktur.** Uygulama yalnızca statik dosyalardan oluşur.
-- **Paylaşım bağlantıları** belge anlık görüntüsünü bağlantının içine koyar. Belge uygulamanın sunucusuna yüklenmez; bağlantıyı alan kişiler içeriği görüntüleyebilir.
+- **Uygulama statik dosyalardan oluşur;** analiz ya da takip yoktur. Kısa bağlantı özelliği etkinleştirilirse paylaşım için şifreli kopya Cloudflare Worker/KV servisine gönderilir.
+- Paylaşım kopyası tarayıcıda şifrelenir. Cloudflare'da saklanan veri şifreli içeriktir; anahtar bağlantının parçası olarak paylaşılır.
 - Çalışmalarınız her cihazda **tarayıcının yerel depolamasına** otomatik kaydedilir.
 - Drive senkronu tarayıcınızdan doğrudan Google'a bağlanır ve **`drive.file`** iznini kullanır. Bu izinle uygulama yalnızca kendi oluşturduğu dosyaları görebilir; Drive'ınızdaki başka hiçbir şeyi okuyamaz. Dosyalar **UML Studio** klasöründe saklanır.
 - Uygulamayı yayınlayan kişi (depo sahibi) kullanıcıların dosyalarını göremez; veriler onun üzerinden geçmez.
@@ -440,6 +441,7 @@ js/mermaid.js           Mermaid içe/dışa aktarma, PlantUML dışa aktarma
 js/zip.js               Bağımlılıksız ZIP yazıcı
 js/io.js                Dosya kaydet/aç, görsel dışa aktarma
 js/share.js             Salt okunur paylaşım bağlantıları
+shortener/              Cloudflare Worker kısa bağlantı servisi
 js/ui.js, panel.js      Menüler, pencereler, özellikler paneli
 js/editor.js            Tuval etkileşimi (fare, dokunma, iki parmak, klavye)
 js/drive.js             Google Drive senkronu

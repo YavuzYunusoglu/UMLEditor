@@ -29,6 +29,7 @@ A free, offline-first **UML class diagram and flowchart editor** for the browser
   - [Importing your existing C# scripts](#6-importing-your-existing-c-scripts)
   - [Exporting images and text formats](#7-exporting-images-and-text-formats)
   - [Google Drive sync](#8-google-drive-sync)
+  - [Read-only sharing links](#read-only-sharing-links)
   - [Tablet and phone](#9-tablet-and-phone)
   - [Command palette and shortcuts](#10-command-palette-and-keyboard-shortcuts)
   - [Game dialogues (narrative design)](#11-game-dialogues-narrative-design)
@@ -189,9 +190,9 @@ Google access tokens last about an hour. With **Drive → Remember me** on (the 
 
 ### Read-only sharing links
 
-Open the published website and click **Share** in the top bar to compress the current document snapshot into a link and copy it to the clipboard. Recipients can switch tabs, zoom and pan, but cannot edit. Later changes do not update links you already copied.
+After the one-time [short-link service setup](shortener/README.md), open the published website and click **Share**. The app compresses and encrypts the current snapshot in your browser, stores it through the service, and copies a short `FileName-code` link. The URL stays short when opened. Recipients can switch tabs, zoom and pan, but cannot edit. Later changes do not update existing links.
 
-The link contains the whole document, including closed tabs and character/dialogue data. Anyone with the link can view it, so do not share private content this way. The document is not uploaded to a UML Studio server; when you send the link, its embedded document data goes with it. Large embedded images may make a link too long to create.
+The decryption key is part of the short link, so anyone with the full link can view the document. The encrypted snapshot is stored in Cloudflare KV for one year. Older long `#share=` links continue to open.
 
 ### 9. Tablet and phone
 
@@ -407,8 +408,8 @@ The Google Cloud project, the Drive API and GitHub Pages are free; no billing ac
 
 See the full [Privacy Policy](privacy.html) and [Terms of Service](terms.html). Both are also linked from the app's status bar.
 
-- There is **no backend, analytics or tracking**. The app is a set of static files.
-- **Sharing links** embed a document snapshot in the link. The document is not uploaded to the app's server; people with the link can view its contents.
+- The app is a set of static files, with **no analytics or tracking**. If you enable short links, encrypted snapshots are sent to your Cloudflare Worker/KV service for storage.
+- Shared snapshots are encrypted in your browser. Cloudflare stores ciphertext; the decryption key is carried by the link.
 - Your work is autosaved in your **browser's local storage** on each device.
 - Drive sync talks directly from your browser to Google, using the **`drive.file`** scope. With this scope, the app can only see files that it created itself; it cannot read anything else in your Drive. Files are stored in a **UML Studio** folder.
 - Whoever publishes the app (the repository owner) cannot see users' files; no data passes through them.
@@ -440,6 +441,7 @@ js/mermaid.js           Mermaid import/export, PlantUML export
 js/zip.js               Dependency-free ZIP writer
 js/io.js                File save/open, image export
 js/share.js             Read-only sharing links
+shortener/              Cloudflare Worker short-link service
 js/ui.js, panel.js      Menus, dialogs, properties panel
 js/editor.js            Canvas interaction (mouse, touch, pinch, keyboard)
 js/drive.js             Google Drive sync
