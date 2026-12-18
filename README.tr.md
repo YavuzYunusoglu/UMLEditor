@@ -190,9 +190,9 @@ Google erişim anahtarı yaklaşık bir saat geçerlidir. **Drive → Beni hatı
 
 ### Salt okunur paylaşım bağlantısı
 
-Bir kez [kısa bağlantı servisini kurduktan](shortener/README.md) sonra yayımlanmış siteyi açıp **Paylaş** düğmesine basın. Uygulama belgenin o anki kopyasını tarayıcıda sıkıştırıp şifreler, servise kaydeder ve `DosyaAdi-kod` biçiminde kısa bağlantıyı panoya kopyalar. Bağlantı açıldığında adres kısa kalır; kişi sekmeler arasında gezebilir, diyagramı yakınlaştırıp taşıyabilir ama düzenleyemez. Sonraki düzenlemeler önceki bağlantıyı değiştirmez.
+[UML Studio](https://yavuzyunusoglu.github.io/UMLEditor/) üzerinde **Paylaş** düğmesine basınca `#s/dosya-adi-kod` biçimindeki kısa bağlantı panoya kopyalanır. Paylaşım, kapalı sekmeler ve diyalog verileri dahil tüm belgenin o anki halini içerir. Alıcı oturum açmadan sekmeler arasında gezebilir, diyagramı yakınlaştırabilir ve kaydırabilir. Belgeyi düzenleyemez. Sonraki değişiklikler paylaşılan kopyaya yansımaz.
 
-Kısa kod tek başına belgeyi açmaya yetmez; şifre çözme anahtarı kısa bağlantının parçasıdır. Linke sahip olan herkes belgeyi görüntüleyebilir. Şifrelenmiş kopya Cloudflare KV'de bir yıl saklanır; eski, uzun `#share=` bağlantıları da açılmaya devam eder.
+Tarayıcı kopyayı sıkıştırıp şifreledikten sonra Cloudflare KV'ye gönderir. Şifre çözme anahtarı bağlantının içindedir. Bağlantının tamamına sahip herkes kopyayı bir yıl boyunca görebilir. Eski `#share=` ve `#short=` bağlantıları da açılır. Kendi siteniz için [kısa bağlantı servisini kurabilirsiniz](shortener/README.md).
 
 ### 9. Tablet ve telefon
 

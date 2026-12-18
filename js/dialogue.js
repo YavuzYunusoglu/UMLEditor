@@ -545,7 +545,7 @@
   function nodeColor(n, doc) {
     if (n.type === 'dlgLine') { const c = character(doc, n.speaker); return c ? c.color : App.UML.SHAPES.dlgLine.color; }
     if (n.type === 'dlgCard') { const c = character(doc, n.charId); return c ? c.color : App.UML.SHAPES.dlgCard.color; }
-    return n.color || App.UML.SHAPES[n.type].color;
+    return U.isHex(n.color) ? n.color : App.UML.SHAPES[n.type].color;
   }
 
   /* Başlıktaki küçük simge (12x12, sol üst köşesi x,y) */
@@ -567,7 +567,7 @@
     const r = size / 2, x = cx - r, y = cy - r;
     const rx = shape === 'circle' ? r : Math.round(size * 0.22);
     if (ch && ch.portrait) {
-      const cid = 'clip-' + id;
+      const cid = 'clip-' + U.esc(id);
       return `<clipPath id="${cid}"><rect x="${f(x)}" y="${f(y)}" width="${f(size)}" height="${f(size)}" rx="${f(rx)}"/></clipPath>` +
         `<rect x="${f(x)}" y="${f(y)}" width="${f(size)}" height="${f(size)}" rx="${f(rx)}" fill="${col}"/>` +
         `<image href="${U.esc(ch.portrait)}" x="${f(x)}" y="${f(y)}" width="${f(size)}" height="${f(size)}" preserveAspectRatio="xMidYMid slice" clip-path="url(#${cid})"/>`;
@@ -585,7 +585,7 @@
     const col = nodeColor(n, doc);
     const c = App.Theme.tint(T, col);
     const tx = (px, py, s, o) => R.text(px, py, s, Object.assign({ fill: T.text }, o));
-    let s = `<g class="node" data-node="${n.id}">`;
+    let s = `<g class="node" data-node="${U.esc(n.id)}">`;
     if (n.type === 'dlgCard') {
       s += renderCard(n, L, T, col, c, tx);
     } else if (PILLS.has(n.type)) {

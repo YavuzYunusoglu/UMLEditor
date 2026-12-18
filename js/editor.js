@@ -94,7 +94,7 @@
   function renderNow() {
     if (raf) { cancelAnimationFrame(raf); raf = 0; }
     const T = App.Theme.current();
-    const out = App.Render.renderTab(Store.tab, T, { live: true, selectedEdges: Store.sel.edges });
+    const out = App.Render.renderTab(Store.tab, T, { live: !App.Share?.readOnly, selectedEdges: Store.sel.edges });
     L.frames.innerHTML = out.frames;
     L.edges.innerHTML = out.edges;
     L.nodes.innerHTML = out.nodes;
@@ -116,7 +116,7 @@
   }
 
   function renderOverlay() {
-    if (!L.overlay) return;
+    if (!L.overlay || App.Share?.readOnly) return;
     const z = view().zoom;
     const sw = 1.5 / z;
     let s = '';

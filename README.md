@@ -190,9 +190,9 @@ Google access tokens last about an hour. With **Drive → Remember me** on (the 
 
 ### Read-only sharing links
 
-After the one-time [short-link service setup](shortener/README.md), open the published website and click **Share**. The app compresses and encrypts the current snapshot in your browser, stores it through the service, and copies a short `FileName-code` link. The URL stays short when opened. Recipients can switch tabs, zoom and pan, but cannot edit. Later changes do not update existing links.
+Open [UML Studio](https://yavuzyunusoglu.github.io/UMLEditor/) and click **Share** to copy a short link in the form `#s/filename-code`. It includes a snapshot of the whole document, including closed tabs and dialogue data. Recipients can switch tabs, zoom and pan without signing in. They cannot edit the document. Later changes do not update the shared copy.
 
-The decryption key is part of the short link, so anyone with the full link can view the document. The encrypted snapshot is stored in Cloudflare KV for one year. Older long `#share=` links continue to open.
+The browser compresses and encrypts the snapshot before uploading it to Cloudflare KV. The complete link includes the decryption key. Anyone with it can view the snapshot for one year. Older `#share=` and `#short=` links still open. To host your own instance, follow the [short-link service setup](shortener/README.md).
 
 ### 9. Tablet and phone
 

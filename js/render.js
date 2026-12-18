@@ -109,7 +109,7 @@
     const col = UML.nodeColor(n);
     const c = App.Theme.tint(T, col);
     const x = n.x, y = n.y, w = n.w, h = n.h;
-    let s = `<g class="node" data-node="${n.id}">`;
+    let s = `<g class="node" data-node="${esc(n.id)}">`;
     if (n.type === 'text') {
       s += `<rect x="${f(x)}" y="${f(y)}" width="${f(w)}" height="${f(h)}" fill="${T.canvas}" fill-opacity="0.001"/>`;
     } else {
@@ -125,7 +125,7 @@
     }
     const lines = Geo.flowTextLines(n);
     const LH = Geo.FLOW_LINE;
-    const fill = n.type === 'text' && n.color ? n.color : T.text;
+    const fill = n.type === 'text' && U.isHex(n.color) ? n.color : T.text;
     if (n.type === 'note') {
       lines.forEach((ln, i) => { s += text(x + 12, y + 12 + i * LH + 12, ln, { fill }); });
     } else {
@@ -140,7 +140,7 @@
   function renderFrame(n, T, live) {
     const col = UML.nodeColor(n) || T.textDim;
     const x = n.x, y = n.y, w = n.w, h = n.h, hh = 28, r = 8;
-    let s = `<g class="node frame" data-node="${n.id}">`;
+    let s = `<g class="node frame" data-node="${esc(n.id)}">`;
     s += `<rect x="${f(x)}" y="${f(y)}" width="${f(w)}" height="${f(h)}" rx="${r}" fill="${U.rgba(col, T.dark ? 0.06 : 0.05)}" stroke="${U.rgba(col, 0.7)}" stroke-width="1.4" stroke-dasharray="7 4"${live ? ' pointer-events="none"' : ''}/>`;
     if (live) s += `<rect x="${f(x)}" y="${f(y)}" width="${f(w)}" height="${f(h)}" rx="${r}" fill="none" stroke="transparent" stroke-width="12" pointer-events="stroke"/>`;
     const title = n.text || '';
@@ -178,8 +178,8 @@
   }
 
   function renderEdge(e, g, T, selected, live) {
-    const color = selected ? T.accent : (e.color || T.edge);
-    let s = `<g class="edge" data-edge="${e.id}">`;
+    const color = selected ? T.accent : (U.isHex(e.color) ? e.color : T.edge);
+    let s = `<g class="edge" data-edge="${esc(e.id)}">`;
     if (live) s += `<path d="${g.d}" fill="none" stroke="transparent" stroke-width="14" class="edge-hit"/>`;
     s += `<path d="${g.d}" fill="none" stroke="${color}" stroke-width="${selected ? 2.2 : 1.6}"${g.dash ? ' stroke-dasharray="7 5"' : ''} stroke-linejoin="round" stroke-linecap="round"/>`;
     s += deco(g.endDeco, g.end, g.endDir, color, T);
@@ -197,7 +197,7 @@
     const fnt = U.font(12 * k);
     const w = Math.max(...lines.map((l) => U.measure(l, fnt))) + 10 * k;
     const h = (lines.length * 15 + 5) * k;
-    let s = `<g${edgeId ? ` data-edge="${edgeId}" class="edge-label"` : ''}>`;
+    let s = `<g${edgeId ? ` data-edge="${esc(edgeId)}" class="edge-label"` : ''}>`;
     s += `<rect x="${f(x - w / 2)}" y="${f(y - h / 2)}" width="${f(w)}" height="${f(h)}" rx="${f(4 * k)}" fill="${T.labelBg}" fill-opacity="0.92"/>`;
     lines.forEach((l, i) => { s += text(x, y - h / 2 + (2.5 + i * 15 + 11.5) * k, l, { size: f(12 * k), fill: color, anchor: 'middle' }); });
     return s + '</g>';

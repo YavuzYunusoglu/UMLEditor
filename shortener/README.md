@@ -1,6 +1,6 @@
 # UML Studio short links
 
-The Worker stores an encrypted, compressed snapshot under a random 12-character code. The short URL keeps the document key in its URL fragment, which browsers do not send in the request. A recipient can open the read-only diagram, while the Worker only receives ciphertext.
+The Worker stores a compressed, encrypted snapshot under a random 12-character ID. In `#s/filename-code`, the code joins that ID and a 22-character AES-GCM key. The browser only sends the ID when fetching the snapshot. The filename and key stay in the URL fragment.
 
 Links expire after one year. The Worker does not use the diagram name to find a document; the visible filename portion is only a human-readable label.
 

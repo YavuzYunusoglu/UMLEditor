@@ -446,6 +446,7 @@
     'Salt okunur paylaşım bağlantısı': 'Read-only sharing link',
     'Bağlantı kopyalandı. Linke sahip olan herkes belgeyi görüntüleyebilir.': 'Link copied. Anyone with it can view the document.',
     'Bağlantıya sahip olan herkes bu belgenin bir kopyasını görüntüleyebilir.': 'Anyone with this link can view a copy of the document.',
+    'Bağlantıya sahip herkes belgenin tüm sekmelerini 1 yıl boyunca görüntüleyebilir.': 'Anyone with this link can view every tab in the document for 1 year.',
     'Bu tarayıcı paylaşım bağlantısı oluşturmayı desteklemiyor.': 'This browser does not support creating sharing links.',
     'Bu tarayıcı paylaşım bağlantısını açmayı desteklemiyor.': 'This browser does not support opening sharing links.',
     'Paylaşılan belge çok büyük.': 'The shared document is too large.',
@@ -466,7 +467,10 @@
     'Kısa bağlantı için yayımlanmış site adresini açın.': 'Open the published site address to create a short link.',
     'Paylaşılan belge açılamadı; bağlantı eksik veya değiştirilmiş olabilir.': 'Could not decrypt this snapshot; the link may be incomplete or altered.',
     'Kısa servis kurulana kadar uzun bağlantı kopyalandı.': 'Copied the long link until the short-link service is set up.',
-    'Kısa paylaşım bağlantısı kopyalandı. Linke sahip olan herkes görüntüleyebilir.': 'Short sharing link copied. Anyone with it can view the document.',
+    'Kısa bağlantı kopyalandı. Bağlantıya sahip herkes tüm sekmeleri 1 yıl boyunca görüntüleyebilir.': 'Short link copied. Anyone with the link can view all tabs for 1 year.',
+    'Paylaşılan belge açılıyor…': 'Opening shared document…',
+    'Paylaşım servisine ulaşılamadı. İnternet bağlantınızı kontrol edip yeniden deneyin.': 'Could not reach the sharing service. Check your internet connection and try again.',
+    'Yeniden dene': 'Try again',
 
     // ---- Şablonlar ----
     'Sinif': 'MyClass',

@@ -458,6 +458,14 @@
     return I18n.LANGS.map((l) => ({ label: l.label, checked: I18n.lang === l.code, action: () => Actions.setLanguage(l.code) }));
   }
 
+  function bindViewControls() {
+    const $ = (id) => document.getElementById(id);
+    $('btnFit').addEventListener('click', () => Editor.fitView());
+    $('zoomIn').addEventListener('click', () => Editor.zoomAt(1.2));
+    $('zoomOut').addEventListener('click', () => Editor.zoomAt(1 / 1.2));
+    $('zoomLabel').addEventListener('click', () => Editor.setZoom(1));
+  }
+
   function buildToolbar() {
     const $ = (id) => document.getElementById(id);
     UI.dropdown($('btnFile'), () => [
@@ -525,7 +533,6 @@
     $('btnLang').querySelector('.lang-code').textContent = I18n.lang.toUpperCase();
     $('btnUndo').addEventListener('click', () => Store.undo());
     $('btnRedo').addEventListener('click', () => Store.redo());
-    $('btnFit').addEventListener('click', () => Editor.fitView());
     const motion = matchMedia('(prefers-reduced-motion: reduce)');
     const chooseTheme = (name) => {
       App.Theme.set(name);
@@ -558,9 +565,6 @@
     $('btnChars').addEventListener('click', () => App.CharactersUI.open());
     $('docName').addEventListener('change', (e) => { Store.mutate(() => { Store.doc.name = e.target.value.trim() || $t('Adsız'); }); updateTitle(); });
     $('docName').addEventListener('keydown', (e) => { if (e.key === 'Enter') e.target.blur(); });
-    $('zoomIn').addEventListener('click', () => Editor.zoomAt(1.2));
-    $('zoomOut').addEventListener('click', () => Editor.zoomAt(1 / 1.2));
-    $('zoomLabel').addEventListener('click', () => Editor.setZoom(1));
     $('toggleSnap').addEventListener('click', () => Editor.setSetting('snap', !Editor.settings.snap));
     $('toggleGrid').addEventListener('click', () => Editor.setSetting('grid', !Editor.settings.grid));
     $('togglePanel').addEventListener('click', () => togglePane('panel'));
@@ -783,17 +787,19 @@
 
   function renderTabs() {
     const bar = document.getElementById('tabList');
-    const open = Store.doc.tabs.filter((t) => !t.closed);
+    const open = App.Share.readOnly ? Store.doc.tabs : Store.doc.tabs.filter((t) => !t.closed);
     const els = open.map((t) => {
       let el = tabEls.get(t.id);
       if (!el) tabEls.set(t.id, (el = tabEl(t.id)));
       const owner = App.Dialogue.isDialogueTab(t) ? App.Dialogue.tabOwner(Store.doc, t) : null;
       el.className = 'tab' + (t.id === Store.doc.activeTab ? ' active' : '');
       el.setAttribute('aria-current', String(t.id === Store.doc.activeTab));
-      el.title = $t('{name} — çift tıkla: yeniden adlandır', { name: t.name }) + (owner ? ' · ' + $t('Karakter sayfası: {name}', { name: owner.name }) : '') + ' · ' + $t('sürükle: sırala');
+      el.title = App.Share.readOnly ? t.name : $t('{name} — çift tıkla: yeniden adlandır', { name: t.name }) + (owner ? ' · ' + $t('Karakter sayfası: {name}', { name: owner.name }) : '') + ' · ' + $t('sürükle: sırala');
       if (!el.querySelector('.tab-input')) {
-        el.replaceChildren(tabDot(t), h('span', { class: 'tab-name' }, t.name),
-          h('button', { class: 'tab-close', title: $t('Sekmeyi kapat (silinmez, soldaki Sayfalar listesinden yeniden açılır)'), html: icon('x', 12), onclick: (e) => { e.stopPropagation(); Actions.closeTab(t.id); } }));
+        el.replaceChildren(tabDot(t), h('span', { class: 'tab-name' }, t.name));
+        if (!App.Share.readOnly) {
+          el.appendChild(h('button', { class: 'tab-close', title: $t('Sekmeyi kapat (silinmez, soldaki Sayfalar listesinden yeniden açılır)'), html: icon('x', 12), onclick: (e) => { e.stopPropagation(); Actions.closeTab(t.id); } }));
+        }
       }
       return el;
     });
@@ -1136,15 +1142,52 @@ public class Enemy : MonoBehaviour, IDamageable {
   }
 
   /* ======================= BAŞLAT ======================= */
+  async function openSharedDocument() {
+    App.Share.setReadOnly(true);
+    const status = h('main', { class: 'share-status', role: 'status' },
+      h('img', { src: 'icons/logo.svg', width: 44, height: 44, alt: 'UML Studio' }),
+      h('h1', null, $t('Paylaşılan belge açılıyor…')));
+    document.body.classList.add('share-pending');
+    document.body.appendChild(status);
+    try {
+      const { doc } = await App.Share.readLink();
+      Editor.init();
+      bindViewControls();
+      initTabBar();
+      Store.on('view', updateStatus);
+      Store.on('tab', () => {
+        renderTabs();
+        if (!Store.tab.view.fit) {
+          Editor.fitView();
+          Store.tab.view.fit = true;
+        }
+      });
+      Store.load(doc);
+      updateTitle();
+      window.addEventListener('keydown', onKey);
+      status.remove();
+      document.body.classList.remove('share-pending');
+      document.body.classList.add('ready');
+    } catch (e) {
+      status.querySelector('h1').textContent = $t('Paylaşım bağlantısı açılamadı.');
+      status.append(
+        h('p', null, e.name === 'Error' && e.message || $t('Paylaşılan belge okunamadı.')),
+        h('button', { class: 'btn primary', onclick: () => location.reload() }, $t('Yeniden dene'))
+      );
+    }
+  }
+
   async function init() {
     document.documentElement.dataset.theme = App.Theme.name;
     I18n.applyDom(document);
-    let shared = { shared: false, doc: null };
-    try { shared = await App.Share.readLink(); }
-    catch (e) { UI.toast(e.message || $t('Paylaşım bağlantısı açılamadı.'), 'error'); }
-    if (shared.shared) App.Share.setReadOnly(true);
+    const isShared = App.Share.isShareLink(location.hash);
+    window.addEventListener('hashchange', () => {
+      if (isShared || App.Share.isShareLink(location.hash)) location.reload();
+    });
+    if (isShared) return openSharedDocument();
     Editor.init();
     App.Panel.init();
+    bindViewControls();
     buildToolbar();
     buildPalette();
 
@@ -1197,23 +1240,14 @@ public class Enemy : MonoBehaviour, IDamageable {
 
     // belgeyi yükle: otomatik kayıt > örnek
     let loaded = false;
-    if (shared.shared) {
-      try {
-        Store.load(shared.doc);
+    try {
+      const raw = localStorage.getItem(AUTOSAVE_KEY);
+      if (raw) {
+        const saved = JSON.parse(raw);
+        Store.load(saved.doc, { dirty: !!saved.dirty });
         loaded = true;
-        requestAnimationFrame(() => { Editor.fitView(); Store.tab.view.fit = true; });
-      } catch (e) { UI.toast(e.message || $t('Paylaşılan belge okunamadı.'), 'error'); }
-    }
-    if (!shared.shared) {
-      try {
-        const raw = localStorage.getItem(AUTOSAVE_KEY);
-        if (raw) {
-          const saved = JSON.parse(raw);
-          Store.load(saved.doc, { dirty: !!saved.dirty });
-          loaded = true;
-        }
-      } catch (e) { console.warn('autosave read failed', e); }
-    }
+      }
+    } catch (e) { console.warn('autosave read failed', e); }
     if (!loaded) {
       Store.load(sampleDoc());
       requestAnimationFrame(() => Editor.fitView());
@@ -1227,7 +1261,7 @@ public class Enemy : MonoBehaviour, IDamageable {
 
     // Drive: ilk belge yüklendikten sonra başlat (otomatik kayıttan gelen Drive bağlantısı korunur)
     Store.on('drive', updateDriveChip);
-    if (!App.Share.readOnly) App.Drive.init();
+    App.Drive.init();
     updateDriveChip();
 
     // çevrimdışı kullanım / ana ekrana ekleme (yalnızca http(s) üzerinde)

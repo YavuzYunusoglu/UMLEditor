@@ -212,9 +212,19 @@ body.palette-hidden .palette, body.panel-hidden .panel { display: none; }
 .tab-input { width: 140px; height: 22px; border: 1px solid var(--accent); border-radius: 4px; background: var(--input); padding: 0 5px; outline: none; }
 
 /* Paylaşılan bağlantı: yalnızca gezinme, yakınlaştırma ve tuval görünümü açık. */
-body.share-view { --top: 56px; }
+body.share-view { --top: calc(56px + env(safe-area-inset-top)); }
+body.share-pending :is(.topbar, .main) { visibility: hidden; }
+.share-status {
+  position: fixed; inset: 0; padding: 24px; background: var(--bg);
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: 12px; text-align: center; overflow: auto;
+}
+.share-status h1 { font-size: 19px; font-weight: 650; margin: 4px 0 0; }
+.share-status p { color: var(--text2); max-width: 42ch; margin: 0 0 8px; }
+#btnShare[aria-busy] { opacity: .65; cursor: progress; }
 body.share-view .topbar > :not(.brand):not(.project):not(.share-badge),
 body.share-view .palette, body.share-view .panel,
+body.share-view .sel-bar, body.share-view .empty-hint [data-i18n-html],
 body.share-view #togglePalette, body.share-view #togglePanel, body.share-view #tabAdd,
 body.share-view #btnChars, body.share-view .tab-close,
 body.share-view .canvas-tools > :not(#zoomOut):not(#zoomLabel):not(#zoomIn):not(#btnFit),
@@ -681,6 +691,7 @@ button:enabled:active { scale: .96; }
   .modal-foot { flex-wrap: wrap; }
 }
 @media (max-width: 680px) {
+  #btnShare span { display: none; }
   .project, .tb-sep, .lang-btn .ico, #btnFile .ico { display: none; }
   .topbar .tb-btn { padding: 0 6px; }
   .brand img { width: 28px; height: 28px; }
