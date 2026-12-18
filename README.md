@@ -194,6 +194,8 @@ Open [UML Studio](https://yavuzyunusoglu.github.io/UMLEditor/) and click **Share
 
 The browser compresses and encrypts the snapshot before uploading it to Cloudflare KV. The complete link includes the decryption key. Anyone with it can view the snapshot for one year. Older `#share=` and `#short=` links still open. To host your own instance, follow the [short-link service setup](shortener/README.md).
 
+Each public IP can create 5 links in any 60 seconds and 50 per day, resetting at midnight UTC. Viewing a link does not use this allowance.
+
 ### 9. Tablet and phone
 
 <p align="center">

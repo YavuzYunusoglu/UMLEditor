@@ -24,6 +24,15 @@
     try {
       const res = await fetch(url, { ...options, signal: controller.signal, referrerPolicy: 'origin' });
       if (!res.ok) {
+        if (res.status === 429 && options) {
+          const seconds = Number(res.headers.get('Retry-After')) || 60;
+          if (seconds <= 60) {
+            throw new Error(App.$t('Bu ağdan çok sık bağlantı oluşturuldu. {n} saniye sonra tekrar deneyin.', { n: seconds }));
+          }
+          const reset = new Date(Date.now() + seconds * 1000);
+          const time = reset.toLocaleString(App.I18n.locale(), { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+          throw new Error(App.$t('Bu ağın günlük paylaşım sınırına ulaşıldı. {time} itibarıyla tekrar deneyin.', { time }));
+        }
         if (res.status === 404 && !options) throw new Error(App.$t('Bu kısa bağlantı bulunamadı veya süresi doldu.'));
         if (res.status === 403) throw new Error(App.$t('Kısa bağlantı servisi bu site adresini kabul etmiyor.'));
         throw new Error(options ? App.$t('Kısa bağlantı oluşturulamadı.') : App.$t('Paylaşılan belge alınamadı.'));

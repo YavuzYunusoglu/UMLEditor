@@ -194,6 +194,8 @@ Google erişim anahtarı yaklaşık bir saat geçerlidir. **Drive → Beni hatı
 
 Tarayıcı kopyayı sıkıştırıp şifreledikten sonra Cloudflare KV'ye gönderir. Şifre çözme anahtarı bağlantının içindedir. Bağlantının tamamına sahip herkes kopyayı bir yıl boyunca görebilir. Eski `#share=` ve `#short=` bağlantıları da açılır. Kendi siteniz için [kısa bağlantı servisini kurabilirsiniz](shortener/README.md).
 
+Aynı dış IP adresinden 60 saniyede 5, günde 50 bağlantı oluşturulabilir. Günlük hak Türkiye saatiyle 03.00'te yenilenir. Bağlantıları görüntülemek bu hakkı tüketmez.
+
 ### 9. Tablet ve telefon
 
 <p align="center">

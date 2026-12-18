@@ -41,6 +41,7 @@
     <ul>
       <li>The app is a set of static files. It has no analytics or tracking. If the optional short-link service is enabled, encrypted diagram snapshots are sent to a Cloudflare Worker and stored in Cloudflare KV for one year.</li>
       <li>Snapshots are compressed and encrypted in your browser before upload. The decryption key is included in the short link; anyone with the complete link can view the document, including its tabs and dialogue data.</li>
+      <li>To limit automated uploads, the Worker uses a hash of your public IP address to identify a temporary counter. The counter stores the daily total and up to five recent submission times. Inactive counters are scheduled for deletion at 00:01 UTC the next day. The app does not save your IP address with the diagram.</li>
       <li>The app has <strong>no analytics, no advertising, no cookies and no tracking</strong>.</li>
       <li>If you choose to connect Google Drive, the app talks <strong>directly from your browser to Google</strong>. It can only access files that it created itself.</li>
     </ul>

@@ -10,3 +10,11 @@ ALLOWED_ORIGINS = "https://yavuzyunusoglu.github.io,http://localhost:8000"
 [[kv_namespaces]]
 binding = "SHARES"
 id = "REPLACE_WITH_KV_NAMESPACE_ID"
+
+[[durable_objects.bindings]]
+name = "SHARE_LIMITS"
+class_name = "ShareLimit"
+
+[exports.ShareLimit]
+type = "durable-object"
+storage = "sqlite"
